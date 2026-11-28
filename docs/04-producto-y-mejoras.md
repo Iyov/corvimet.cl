@@ -155,7 +155,7 @@ Cada producto se completa con este modelo (lo llena Corvimet; el mantenedor lo g
 
 ## 8. Lo que se necesita del cliente
 Lista viva para cada etapa:
-- **Etapa 1:** correo oficial, número de WhatsApp para las cotizaciones, texto de la política de entrega, dirección y horario.
+- ~~**Etapa 1:** correo oficial, número de WhatsApp para las cotizaciones, texto de la política de entrega, dirección y horario.~~ Recibido el 2026-11-28.
 - **Etapa 2:** fichas técnicas (§6) y fotos.
 - **Etapa 4:** correos de los administradores.
 - **Etapa 5:** acceso a Flow (claves ingresadas por el titular), reglas de despacho y forma de emitir la boleta o factura.

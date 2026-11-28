@@ -10,8 +10,8 @@ Código del nuevo sitio de [corvimet.cl](https://corvimet.cl/), fabricante chile
 | Etapa | Contenido | Estado |
 |---|---|---|
 | 0. Copia endurecida | Mirror del sitio actual, JS y CSS fuera del HTML, CSP estricta, CI | ✅ Terminada |
-| 1. Correcciones | Español, sin páginas de demo, sin popups que tapen la pantalla, un solo correo | ⏳ Esperando aprobación |
-| 2. Fichas y cotización | Ficha técnica de los 18 productos, fotos optimizadas, WhatsApp, formulario, SEO | ⏳ |
+| 1. Correcciones | Español, sin páginas de demo, sin popups que tapen la pantalla, un solo correo, política de entrega, mapa y horario | ✅ Terminada (en revisión del cliente en [prueba.corvimet.workers.dev](https://prueba.corvimet.workers.dev)) |
+| 2. Fichas y cotización | Ficha técnica de los 18 productos, fotos optimizadas, WhatsApp, formulario, SEO | ▶ Siguiente (espera datos técnicos y fotos) |
 | 3. Diseño nuevo | Pensado primero para el celular, identidad amarilla y negra, filtros, buscador | ⏳ |
 | 4. Mantenedor | `/admin`: precios, ofertas programadas, productos, pedidos, auditoría | ⏳ |
 | 5. Tienda con Flow | Carrito, checkout con RUT, pago Flow, avisos y despacho | ⏳ |
@@ -32,7 +32,8 @@ PC (desarrollo) ──push──► GitHub ──Workers Builds──► Cloudfl
 |---|---|
 | Clientes | `https://corvimet.cl` (tras la publicación) |
 | Administradores de Corvimet | `https://corvimet.cl/admin` (correo + código) |
-| Revisión de cada etapa | Enlace de preview `*.workers.dev` (protegido) |
+| Revisión del cliente | `https://prueba.corvimet.workers.dev` (última versión de `main`; `noindex`) |
+| Revisión de un PR | `https://<rama>-prueba.corvimet.workers.dev` (`noindex`) |
 | Desarrollo | Local: `python tools/serve.py 8765` (fase 0) · `npx wrangler dev` (etapa 4 en adelante) |
 
 ## Estructura
