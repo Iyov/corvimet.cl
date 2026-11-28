@@ -1,6 +1,6 @@
 {
   "$schema": "./node_modules/wrangler/config-schema.json",
-  "name": "corvimet",
+  "name": "prueba",
   "compatibility_date": "2026-11-18",
   // Sitio 100 % estático: sin script de Worker; _headers aplica a todas las respuestas
   "assets": {
@@ -10,7 +10,7 @@
   },
   "workers_dev": true,
   // Previews por rama y PR (Workers Builds: `npx wrangler preview`). Exige este bloque, aunque esté vacío.
-  // Direcciones: <rama>-corvimet.<subdominio>.workers.dev, protegidas con Cloudflare Access.
+  // Direcciones: <rama>-prueba.corvimet.workers.dev (Access); la principal prueba.corvimet.workers.dev es pública con noindex.
   "preview_urls": true,
   "previews": {}
 }

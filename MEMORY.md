@@ -6,9 +6,9 @@ Registro de decisiones, estado y aprendizajes. Las entradas nuevas van arriba.
 Propuesta **aprobada** por Patricio y Giselle el 2026-11-28. Se avanza una tarea a la vez y se informa al cliente al cerrar cada una (informes en `entregables/`, DOCX + PDF de una página, simples).
 - [x] Informe de avance N.º 1 (`entregables/Corvimet.cl-Informe-Avance-01-FB`)
 - [x] Cuenta de Cloudflare a nombre de Corvimet creada el 2026-11-28 (D14; correo del negocio fuera del repo); `wrangler login` hecho
-- [x] Subdominio `corvimet.workers.dev`; primer deploy manual (`https://corvimet.corvimet.workers.dev`); Zero Trust Free (equipo `plain-brook-8d73`); Access "Todo el tráfico" con política "Cloudflare account members"; Workers Builds conectado a `Iyov/corvimet.cl` (`main`, sin build, `npx wrangler deploy`, previews activadas; app de GitHub instalada solo en este repo)
+- [x] Subdominio `corvimet.workers.dev`; worker renombrado a `prueba` → `https://prueba.corvimet.workers.dev` (pública, con noindex); Zero Trust Free (equipo `plain-brook-8d73`); Access "Solo previsualizaciones" (`<rama>-prueba.corvimet.workers.dev`) con política "Cloudflare account members"; Workers Builds conectado a `Iyov/corvimet.cl` (`main`, sin build, `npx wrangler deploy`, previews activadas; app de GitHub instalada solo en este repo)
 - [ ] Política de Access con los correos de los revisores (Patricio, Giselle)
-- [ ] **En la publicación:** cambiar Access del worker a "Solo previsualizaciones" y proteger `/admin*` con su propia app; si no, corvimet.cl quedaría tras el login + Workers Builds con preview y Access para revisores
+- [ ] **En la publicación:** proteger `/admin*` con su propia app de Access; evaluar renombrar el worker (hoy `prueba`) antes de asignarle corvimet.cl + Workers Builds con preview y Access para revisores
 - [ ] Etapa 1: correcciones (requiere correo oficial, WhatsApp, texto de política de entrega, dirección y horario)
 - [ ] Etapa 2: fichas técnicas, fotos, "Cotizar por WhatsApp", formulario con Turnstile, SEO on-page
 - [ ] Etapa 3: diseño nuevo móvil primero
@@ -43,7 +43,8 @@ Propuesta **aprobada** por Patricio y Giselle el 2026-11-28. Se avanza una tarea
 ## Decisiones
 | Fecha | Decisión | Motivo |
 |---|---|---|
-| 2026-11-28 | Preview en workers.dev protegida con Cloudflare Access (todo el tráfico) y `X-Robots-Tag: noindex` para `https://:worker.:subdomain.workers.dev/*` en `_headers` | Evitar acceso público y contenido duplicado en Google antes de publicar |
+| 2026-11-28 | URL principal `prueba.corvimet.workers.dev` abierta para que el cliente revise sin login (contenido ya público); previews por rama con Access. Pedido del usuario | Revisión simple para el cliente |
+| 2026-11-28 | Preview en workers.dev con Cloudflare Access y `X-Robots-Tag: noindex` para `https://:worker.:subdomain.workers.dev/*` en `_headers` | Evitar acceso público y contenido duplicado en Google antes de publicar |
 | 2026-11-28 | Propuesta aprobada; inicio del desarrollo. Informes al cliente: una página, resumidos y sin términos técnicos | Pedido del usuario |
 | 2026-11-18 | **Arquitectura confirmada por el usuario: opción A**, tienda y mantenedor a medida en Cloudflare (Worker + D1 + R2 + Access + Flow API). Se descartaron WooCommerce (completo o headless) y SaaS (Jumpseller o Shopify) | Máxima seguridad, sin WordPress que mantener y sin costo de hosting |
 | 2026-11-18 | Venta online **obligatoria** con Flow (pasarela actual) y mantenedor de productos (precios, ofertas programadas, edición, pedidos) | Pedido del cliente; diseño en SSD §10: Worker + D1 + R2 + Access |
