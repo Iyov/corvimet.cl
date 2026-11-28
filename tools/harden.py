@@ -35,6 +35,14 @@ TEXTOS = CONTENIDO["textos"]
 PATRONES = [(re.compile(a), b) for a, b in CONTENIDO["patrones"]]
 PALABRAS = re.compile(r"\b(" + "|".join(map(re.escape, CONTENIDO["palabras"])) + r")\b")
 ENLACES = CONTENIDO["enlaces"]
+REEMPLAZOS = [(re.compile(a), b) for a, b in CONTENIDO["reemplazos"]]
+
+
+def reemplazar(texto: str) -> str:
+    """Reemplazos globales (WhatsApp, correo) sobre HTML, JS y CSS."""
+    for rx, rep in REEMPLAZOS:
+        texto = rx.sub(rep, texto)
+    return texto
 TEXT_ATTRS = ("aria-label", "placeholder", "title", "alt")
 EXCLUDE_FILES = re.compile(r"^(_mirror_manifest\.json|wp-sitemap.*\.(xml|xsl)|robots\.txt)$")
 
@@ -57,7 +65,7 @@ def strip_domain(t: str) -> str:
 
 
 def write_inline(text: str, ext: str) -> str:
-    data = strip_domain(text).strip().encode("utf-8")
+    data = reemplazar(strip_domain(text)).strip().encode("utf-8")
     name = f"{h(data)}.{ext}"
     path = os.path.join(OUT, "assets", "inline", name)
     if not os.path.exists(path):
@@ -124,6 +132,27 @@ def corregir_contenido(soup):
             tag["content"] = traducir(tag["content"])
         if tag.name in ("a", "link") and tag.get("href"):
             tag["href"] = corregir_enlace(tag["href"])
+    pie = CONTENIDO["pie"]
+    enlaces_pie = soup.select(pie["selector"])
+    for a in enlaces_pie:
+        a["href"] = pie["href"]
+        a.string = pie["texto"]
+    if not enlaces_pie:
+        # Páginas sin pie del tema (portada de Elementor): se agrega a la lista de contacto, tras el correo
+        correo = soup.select_one("li.elementor-icon-list-item a[href^='mailto:']")
+        if correo:
+            li = correo.find_parent("li")
+            nuevo = BeautifulSoup(str(li), "html.parser").li
+            a = nuevo.a
+            a["href"] = pie["href"]
+            texto = a.select_one(".elementor-icon-list-text")
+            (texto or a).string = pie["texto"]
+            icono = a.select_one(".elementor-icon-list-icon i")
+            if icono:
+                icono["class"] = ["fas", "fa-truck"]
+            li.insert_after(nuevo)
+    if soup.head:
+        soup.head.append(soup.new_tag("link", rel="stylesheet", href="/assets/corvimet.css"))
     for sc in soup.find_all("script", type="application/ld+json"):
         sc.string = PALABRAS.sub(lambda m: CONTENIDO["palabras"][m.group(1)], sc.string or "")
 
@@ -218,6 +247,7 @@ def harden_html(path_in: str, path_out: str, page_url: str):
     # 5. Dominio absoluto -> raíz relativa (incluye JSON escapado)
     html = re.sub(r"https?:\\/\\/(?:www\.)?corvimet\.cl", "", html)
     html = re.sub(r"(?:https?:)?//(?:www\.)?corvimet\.cl(?=[/\"'\s?#)<]|$)", "", html)
+    html = reemplazar(html)
     # Direcciones renombradas también dentro de JSON y JSON-LD (escapadas o no)
     for viejo, nuevo in ENLACES.items():
         if viejo.startswith("/producto/"):
@@ -264,16 +294,47 @@ def fix_css(path):
     with open(path, encoding="utf-8", errors="replace") as f:
         t = f.read()
     o = t
-    t = strip_domain(t)
+    t = reemplazar(strip_domain(t))
     if t != o:
         with open(path, "w", encoding="utf-8", newline="\n") as f:
             f.write(t)
+
+
+def crear_paginas():
+    """Páginas nuevas a partir de una página publicada que sirve de plantilla (config/contenido.json)."""
+    for slug, pag in CONTENIDO["paginas"].items():
+        with open(os.path.join(OUT, pag["plantilla"], "index.html"), encoding="utf-8") as f:
+            soup = BeautifulSoup(f.read(), "html.parser")
+        url = f"/{slug}/"
+        soup.title.string = f"{pag['titulo']} – Corvimet"
+        soup.select_one("h1.entry-title").string = pag["titulo"]
+        contenido = soup.select_one(".entry-content")
+        contenido.clear()
+        contenido.append(BeautifulSoup(pag["html"], "html.parser"))
+        canon = soup.find("link", rel="canonical")
+        if canon:
+            canon["href"] = url
+        head = soup.head
+        for prop, val in (("og:title", soup.title.string), ("og:url", url), ("og:description", pag["descripcion"])):
+            for m in head.find_all("meta", property=prop):
+                m["content"] = val
+        for m in head.find_all("meta", attrs={"name": "description"}):
+            m.decompose()
+        head.append(soup.new_tag("meta", attrs={"name": "description", "content": pag["descripcion"]}))
+        body = soup.body
+        body["class"] = [c for c in body.get("class", []) if not c.startswith(("woocommerce", "page-id-"))]
+        dest = os.path.join(OUT, slug, "index.html")
+        os.makedirs(os.path.dirname(dest), exist_ok=True)
+        with open(dest, "w", encoding="utf-8", newline="\n") as f:
+            f.write(str(soup))
+        stats["pages"] += 1
 
 
 def write_config_files():
     # _headers y robots.txt viven en config/ (editables) y se copian a public/
     for fn in ("_headers", "_redirects", "robots.txt"):
         shutil.copy2(os.path.join(CONFIG, fn), os.path.join(OUT, fn))
+    shutil.copy2(os.path.join(CONFIG, "corvimet.css"), os.path.join(OUT, "assets", "corvimet.css"))
     wk = os.path.join(OUT, ".well-known")
     os.makedirs(wk, exist_ok=True)
     expires = (date.today() + timedelta(days=365)).isoformat() + "T00:00:00.000Z"
@@ -285,6 +346,7 @@ def write_config_files():
 
 if __name__ == "__main__":
     copy_tree()
+    crear_paginas()
     write_config_files()
     print(f"public/ generado: {stats['pages']} páginas, {stats['scripts']} scripts y "
           f"{stats['styles']} estilos externalizados, {stats['removed']} elementos eliminados, "

@@ -22,7 +22,9 @@
     "/mi-cuenta/": "/"
   },
   "eliminar": [
-    "form.woocommerce-ordering"
+    "form.woocommerce-ordering",
+    "[data-elementor-type=popup][data-elementor-id='1283']",
+    "[data-elementor-type=popup][data-elementor-id='887']"
   ],
   "textos": {
     "Add to cart": "Agregar al carro",
@@ -70,7 +72,9 @@
     "Privacy Overview": "Resumen de privacidad",
     "Please enable JavaScript in your browser to complete this form.": "Activa JavaScript en tu navegador para completar este formulario.",
     "Powered by": "Sitio de",
-    "Credits": "Créditos"
+    "Credits": "Créditos",
+    "Usamos cookies en nuestro sitio web para brindarle la experiencia más relevante recordando sus preferencias y visitas repetidas. Al hacer clic en \"ACEPTAR TODAS\", acepta el uso de TODAS las cookies. Sin embargo, puede visitar \"Configuración de cookies\" para proporcionar un consentimiento controlado.": "Usamos cookies para que el sitio funcione y para mejorar tu experiencia. Puedes aceptarlas todas o elegir en «Ajustes de cookies».",
+    "Ajustes de Cookies": "Ajustes de cookies"
   },
   "patrones": [
     [
@@ -113,5 +117,30 @@
     "POLITICA": "POLÍTICA",
     "Politica": "Política",
     "Telefono": "Teléfono"
+  },
+  "_eliminar": "1283: popup 'Política de entrega' (pasa a página fija). 887: popup de suscripción (formulario sin backend).",
+  "reemplazos": [
+    [
+      "(?<![+\\d])56937758648",
+      "56941058461"
+    ],
+    [
+      "(?:contacto|info)@corvimet\\.cl",
+      "corvimet.trompos@gmail.com"
+    ]
+  ],
+  "_reemplazos": "Sobre el HTML final y los JS/CSS extraídos. 1) Número del botón de WhatsApp (los tel: con '+' no cambian). 2) Correo único.",
+  "pie": {
+    "selector": ".ast-small-footer-section-1 a[href='#']",
+    "texto": "Política de entrega",
+    "href": "/politica-de-entrega/"
+  },
+  "paginas": {
+    "politica-de-entrega": {
+      "plantilla": "carrito",
+      "titulo": "Política de entrega",
+      "descripcion": "Productos fabricados a pedido: el tiempo aproximado de fabricación es de 3 a 5 días hábiles.",
+      "html": "<p>Nuestros productos se fabrican a pedido, una vez concretada la compra. El tiempo aproximado de fabricación es de <strong>3 a 5 días hábiles</strong>.</p><p>¿Tienes dudas sobre tu pedido o la entrega? Escríbenos a <a href=\"mailto:corvimet.trompos@gmail.com\">corvimet.trompos@gmail.com</a> o por WhatsApp al <a href=\"https://wa.me/56941058461\" rel=\"noopener noreferrer\">+56 9 4105 8461</a>.</p>"
+    }
   }
 }

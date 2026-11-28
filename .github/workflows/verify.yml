@@ -37,6 +37,7 @@ jobs:
           diff -q config/_headers public/_headers
           diff -q config/robots.txt public/robots.txt
           diff -q config/_redirects public/_redirects
+          diff -q config/corvimet.css public/assets/corvimet.css
 
       - name: Verificación estática
         run: python tools/verify.py
@@ -47,4 +48,4 @@ jobs:
         run: |
           python tools/serve.py 8765 &
           sleep 2
-          node tools/check-browser.mjs http://127.0.0.1:8765 / /tienda/ /tienda/page/2/ /producto/molde-poste/ /producto/betonera-130l-electrica/ /categoria-producto/betoneras/ /carrito/
+          node tools/check-browser.mjs http://127.0.0.1:8765 / /tienda/ /tienda/page/2/ /producto/molde-poste/ /producto/betonera-130l-electrica/ /categoria-producto/betoneras/ /carrito/ /politica-de-entrega/

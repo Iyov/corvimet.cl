@@ -1,0 +1,33 @@
+/* Ajustes propios de Corvimet (etapa 1). harden.py lo publica en /assets/corvimet.css
+   y lo enlaza al final de <head>, después de las hojas del tema. */
+
+/* Aviso de cookies compacto: no tapa la pantalla y deja espacio al botón de WhatsApp (abajo a la izquierda) */
+#cookie-law-info-bar {
+  box-sizing: border-box;
+  padding: 10px 16px 10px 84px !important;
+  font-size: 14px !important;
+  line-height: 1.4 !important;
+}
+#cookie-law-info-bar .cli-bar-container {
+  gap: 12px;
+}
+#cookie-law-info-bar .cli-plugin-button {
+  padding: 6px 12px !important;
+  font-size: 13px !important;
+}
+
+@media (max-width: 768px) {
+  #cookie-law-info-bar {
+    padding: 8px 12px 8px 76px !important;
+    font-size: 13px !important;
+  }
+  #cookie-law-info-bar .cli-bar-container {
+    display: block !important;
+  }
+  #cookie-law-info-bar .cli-bar-btn_container {
+    display: flex !important;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 6px 0 0 !important;
+  }
+}
