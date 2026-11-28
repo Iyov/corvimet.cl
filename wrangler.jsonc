@@ -9,5 +9,8 @@
     "html_handling": "auto-trailing-slash"
   },
   "workers_dev": true,
-  "preview_urls": false
+  // Previews por rama y PR (Workers Builds: `npx wrangler preview`). Exige este bloque, aunque esté vacío.
+  // Direcciones: <rama>-corvimet.<subdominio>.workers.dev, protegidas con Cloudflare Access.
+  "preview_urls": true,
+  "previews": {}
 }
