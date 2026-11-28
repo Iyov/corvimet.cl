@@ -5,16 +5,17 @@ Registro de decisiones, estado y aprendizajes. Las entradas nuevas van arriba.
 ## Plan de trabajo (desde 2026-11-28)
 Propuesta **aprobada** por Patricio y Giselle el 2026-11-28. Se avanza una tarea a la vez y se informa al cliente al cerrar cada una (informes en `entregables/`, DOCX + PDF de una página, simples).
 - [x] Informe de avance N.º 1 (`entregables/Corvimet.cl-Informe-Avance-01-FB`)
+- [x] Informe de avance N.º 2: etapa 1 terminada, con antes y después (`entregables/Corvimet.cl-Informe-Avance-02-FB`)
 - [x] Cuenta de Cloudflare a nombre de Corvimet creada el 2026-11-28 (D14; correo del negocio fuera del repo); `wrangler login` hecho
 - [x] Subdominio `corvimet.workers.dev`; worker renombrado a `prueba` → `https://prueba.corvimet.workers.dev` (pública, con noindex); Zero Trust Free (equipo `plain-brook-8d73`); Access del worker **desactivado** a pedido del usuario: principal y previews (`<rama>-prueba.corvimet.workers.dev`) públicas con noindex; Workers Builds conectado a `Iyov/corvimet.cl` (`main`, sin build, `npx wrangler deploy`, previews activadas; app de GitHub instalada solo en este repo)
 - [ ] **En la publicación:** proteger `/admin*` con su propia app de Access; evaluar renombrar el worker (hoy `prueba`) antes de asignarle corvimet.cl + Workers Builds con preview y Access para revisores
-- [ ] Etapa 1: correcciones
+- [x] Etapa 1: correcciones (publicada en prueba el 2026-11-28; falta que el cliente apruebe el texto de la política de entrega)
   - [x] Textos en inglés, tildes, páginas de plantilla y `/mi-cuenta/` eliminadas con 301, `/producto/wea/` → `/producto/betonera-130l-electrica/`, menú Tienda → `/tienda/`, sin selector de orden (no funciona sin backend). Todo en `config/contenido.json` + `config/_redirects`
   - [x] Popup de política de entrega → página `/politica-de-entrega/` (texto propuesto sobre la idea de Giselle: fabricación de 3 a 5 días hábiles; **pendiente que el cliente lo apruebe**), enlazada desde el pie y la cabecera de la portada; popup de suscripción eliminado
   - [x] Aviso de cookies compacto (`config/corvimet.css`, ~15 % del alto en móvil) y sin choque con WhatsApp
   - [x] Correo único `corvimet.trompos@gmail.com` (web y security.txt) y WhatsApp `+56 9 4105 8461` (los teléfonos de llamada no cambian)
   - [x] Mapa con la dirección real (Cam. Los Talaveras 46, Maipú) y bloque de dirección, teléfono/WhatsApp y horario (L–J 8:30–17:00, V 8:30–15:00) en Contacto
-- [ ] Etapa 2: fichas técnicas, fotos, "Cotizar por WhatsApp", formulario con Turnstile, SEO on-page
+- [ ] **Siguiente:** Etapa 2: fichas técnicas, fotos, "Cotizar por WhatsApp", formulario con Turnstile, SEO on-page
 - [ ] Etapa 3: diseño nuevo móvil primero
 - [ ] Etapa 4: mantenedor (Worker + D1 + R2 + Access)
 - [ ] Etapa 5: tienda con Flow
