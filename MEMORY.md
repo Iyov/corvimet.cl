@@ -6,14 +6,14 @@ Registro de decisiones, estado y aprendizajes. Las entradas nuevas van arriba.
 Propuesta **aprobada** por Patricio y Giselle el 2026-11-28. Se avanza una tarea a la vez y se informa al cliente al cerrar cada una (informes en `entregables/`, DOCX + PDF de una página, simples).
 - [x] Informe de avance N.º 1 (`entregables/Corvimet.cl-Informe-Avance-01-FB`)
 - [x] Cuenta de Cloudflare a nombre de Corvimet creada el 2026-11-28 (D14; correo del negocio fuera del repo); `wrangler login` hecho
-- [x] Subdominio `corvimet.workers.dev`; worker renombrado a `prueba` → `https://prueba.corvimet.workers.dev` (pública, con noindex); Zero Trust Free (equipo `plain-brook-8d73`); Access "Solo previsualizaciones" (`<rama>-prueba.corvimet.workers.dev`) con política "Cloudflare account members"; Workers Builds conectado a `Iyov/corvimet.cl` (`main`, sin build, `npx wrangler deploy`, previews activadas; app de GitHub instalada solo en este repo)
-- [ ] Política de Access con los correos de los revisores (Patricio, Giselle)
+- [x] Subdominio `corvimet.workers.dev`; worker renombrado a `prueba` → `https://prueba.corvimet.workers.dev` (pública, con noindex); Zero Trust Free (equipo `plain-brook-8d73`); Access del worker **desactivado** a pedido del usuario: principal y previews (`<rama>-prueba.corvimet.workers.dev`) públicas con noindex; Workers Builds conectado a `Iyov/corvimet.cl` (`main`, sin build, `npx wrangler deploy`, previews activadas; app de GitHub instalada solo en este repo)
 - [ ] **En la publicación:** proteger `/admin*` con su propia app de Access; evaluar renombrar el worker (hoy `prueba`) antes de asignarle corvimet.cl + Workers Builds con preview y Access para revisores
 - [ ] Etapa 1: correcciones
   - [x] Textos en inglés, tildes, páginas de plantilla y `/mi-cuenta/` eliminadas con 301, `/producto/wea/` → `/producto/betonera-130l-electrica/`, menú Tienda → `/tienda/`, sin selector de orden (no funciona sin backend). Todo en `config/contenido.json` + `config/_redirects`
-  - [ ] Popup de política de entrega → página fija (requiere texto del cliente)
-  - [ ] Banner de cookies compacto que no choque con WhatsApp
-  - [ ] Correo único, WhatsApp y mapa con dirección real (requiere datos del cliente)
+  - [x] Popup de política de entrega → página `/politica-de-entrega/` (texto propuesto sobre la idea de Giselle: fabricación de 3 a 5 días hábiles; **pendiente que el cliente lo apruebe**), enlazada desde el pie y la cabecera de la portada; popup de suscripción eliminado
+  - [x] Aviso de cookies compacto (`config/corvimet.css`, ~15 % del alto en móvil) y sin choque con WhatsApp
+  - [x] Correo único `corvimet.trompos@gmail.com` (web y security.txt) y WhatsApp `+56 9 4105 8461` (los teléfonos de llamada no cambian)
+  - [ ] Mapa con dirección real y horario (requiere datos del cliente)
 - [ ] Etapa 2: fichas técnicas, fotos, "Cotizar por WhatsApp", formulario con Turnstile, SEO on-page
 - [ ] Etapa 3: diseño nuevo móvil primero
 - [ ] Etapa 4: mantenedor (Worker + D1 + R2 + Access)
@@ -47,6 +47,7 @@ Propuesta **aprobada** por Patricio y Giselle el 2026-11-28. Se avanza una tarea
 ## Decisiones
 | Fecha | Decisión | Motivo |
 |---|---|---|
+| 2026-11-28 | Datos del cliente: correo oficial `corvimet.trompos@gmail.com`, WhatsApp `+56 9 4105 8461`; previews sin login (Access desactivado) | Pedido del cliente vía el usuario |
 | 2026-11-28 | Se elimina `/store` (plantilla con "Global Tec" y teléfono ajeno) en favor de `/tienda/` (18 productos); también `/mi-cuenta/` (login de WordPress sin backend) | Duplicado y formularios que no funcionan |
 | 2026-11-28 | URL principal `prueba.corvimet.workers.dev` abierta para que el cliente revise sin login (contenido ya público); previews por rama con Access. Pedido del usuario | Revisión simple para el cliente |
 | 2026-11-28 | Preview en workers.dev con Cloudflare Access y `X-Robots-Tag: noindex` para `https://:worker.:subdomain.workers.dev/*` en `_headers` | Evitar acceso público y contenido duplicado en Google antes de publicar |

@@ -23,7 +23,7 @@ PC del desarrollador ──git push──► GitHub (Iyov/corvimet.cl) ──Wor
 | Clientes de Corvimet | `https://corvimet.cl` | Público |
 | Administradores de Corvimet | `https://corvimet.cl/admin` | Correo + código de un solo uso (Cloudflare Access) |
 | Cliente revisando el avance | `https://prueba.corvimet.workers.dev` (última versión aprobada en `main`) | Público, con `X-Robots-Tag: noindex` |
-| Revisión de una rama o PR | `https://<rama>-prueba.corvimet.workers.dev` | Cloudflare Access (solo correos invitados) |
+| Revisión de una rama o PR | `https://<rama>-prueba.corvimet.workers.dev` | Público, con `noindex` (Access desactivado a pedido del cliente) |
 | Desarrollador | `http://localhost:8787` (`wrangler dev`) · `http://127.0.0.1:8765` (fase 0, `tools/serve.py`) | Local |
 
 ## 3. Preparación (una sola vez)
@@ -72,7 +72,7 @@ npx wrangler secret put TURNSTILE_SECRET
 ### 3.5 Cloudflare Access (mantenedor y preview)
 1. Zero Trust → Access → Applications → **Self-hosted**.
 2. Aplicación "Mantenedor": dominio `corvimet.cl`, rutas `/admin*` y `/api/admin*`. Política **Allow** para la lista de correos de los administradores. Método: One-time PIN (o Google).
-3. Previews: en el worker, Access → "Solo previsualizaciones" (la URL principal queda pública). Política para el cliente y el desarrollador.
+3. Previews: hoy sin Access (decisión del cliente). Si se necesita, en el worker, Access → "Solo previsualizaciones".
 4. Copiar el **AUD** y el **team domain** a las variables `ACCESS_AUD` y `ACCESS_TEAM_DOMAIN`; el Worker valida el JWT.
 
 ## 4. Flujo diario de trabajo
