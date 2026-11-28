@@ -58,3 +58,10 @@
   padding: 4px 0;
   border-bottom: 1px solid rgba(0, 0, 0, 0.1);
 }
+
+/* Páginas de texto propias (p. ej. /politica-de-entrega/): subtítulos menores que el título */
+.corvimet-texto h2 {
+  font-size: 1.3em;
+  line-height: 1.3;
+  margin: 1.4em 0 0.5em;
+}

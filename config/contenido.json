@@ -139,8 +139,8 @@
     "politica-de-entrega": {
       "plantilla": "carrito",
       "titulo": "Política de entrega",
-      "descripcion": "Productos fabricados a pedido: el tiempo aproximado de fabricación es de 3 a 5 días hábiles.",
-      "html": "<p>Nuestros productos se fabrican a pedido, una vez concretada la compra. El tiempo aproximado de fabricación es de <strong>3 a 5 días hábiles</strong>.</p><p>¿Tienes dudas sobre tu pedido o la entrega? Escríbenos a <a href=\"mailto:corvimet.trompos@gmail.com\">corvimet.trompos@gmail.com</a> o por WhatsApp al <a href=\"https://wa.me/56941058461\" rel=\"noopener noreferrer\">+56 9 4105 8461</a>.</p>"
+      "descripcion": "Fabricación a pedido en 3 a 5 días hábiles. Entrega en Santiago en 1 día hábil; a regiones, por transportista coordinado con el cliente.",
+      "html": "<div class=\"corvimet-texto\"><p>Nuestros productos se fabrican a pedido, una vez concretada la compra. El tiempo aproximado de fabricación es de <strong>3 a 5 días hábiles</strong>.</p><h2>Plazos de entrega</h2><p>Una vez terminada la fabricación:</p><ul><li><strong>Santiago:</strong> entregamos en <strong>1 día hábil</strong>.</li><li><strong>Regiones:</strong> el envío se gestiona con una empresa de transporte. Te contactaremos para coordinar el transportista y los detalles del despacho.</li></ul><p>¿Tienes dudas sobre tu pedido o la entrega? Escríbenos a <a href=\"mailto:corvimet.trompos@gmail.com\">corvimet.trompos@gmail.com</a> o por WhatsApp al <a href=\"https://wa.me/56941058461\" rel=\"noopener noreferrer\">+56 9 4105 8461</a>.</p></div>"
     }
   },
   "ubicacion": {
