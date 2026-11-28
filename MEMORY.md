@@ -13,7 +13,7 @@ Propuesta **aprobada** por Patricio y Giselle el 2026-11-28. Se avanza una tarea
   - [x] Popup de política de entrega → página `/politica-de-entrega/` (texto propuesto sobre la idea de Giselle: fabricación de 3 a 5 días hábiles; **pendiente que el cliente lo apruebe**), enlazada desde el pie y la cabecera de la portada; popup de suscripción eliminado
   - [x] Aviso de cookies compacto (`config/corvimet.css`, ~15 % del alto en móvil) y sin choque con WhatsApp
   - [x] Correo único `corvimet.trompos@gmail.com` (web y security.txt) y WhatsApp `+56 9 4105 8461` (los teléfonos de llamada no cambian)
-  - [ ] Mapa con dirección real y horario (requiere datos del cliente)
+  - [x] Mapa con la dirección real (Cam. Los Talaveras 46, Maipú) y bloque de dirección, teléfono/WhatsApp y horario (L–J 8:30–17:00, V 8:30–15:00) en Contacto
 - [ ] Etapa 2: fichas técnicas, fotos, "Cotizar por WhatsApp", formulario con Turnstile, SEO on-page
 - [ ] Etapa 3: diseño nuevo móvil primero
 - [ ] Etapa 4: mantenedor (Worker + D1 + R2 + Access)

@@ -31,3 +31,30 @@
     margin: 6px 0 0 !important;
   }
 }
+
+/* Dirección y horario (sección Contacto de la portada) */
+.corvimet-ubicacion {
+  width: 100%;
+  margin: 0 0 20px;
+  font-size: 16px;
+  line-height: 1.5;
+}
+.corvimet-ubicacion h3 {
+  margin: 0 0 10px;
+}
+.corvimet-ubicacion p {
+  margin: 0 0 8px;
+}
+.corvimet-horario {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-width: 360px;
+}
+.corvimet-horario li {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 4px 0;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.1);
+}

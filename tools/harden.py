@@ -151,6 +151,13 @@ def corregir_contenido(soup):
             if icono:
                 icono["class"] = ["fas", "fa-truck"]
             li.insert_after(nuevo)
+    ubi = CONTENIDO["ubicacion"]
+    for iframe in soup.select(ubi["mapa"]):
+        iframe["src"] = ubi["mapa_src"]
+        iframe["title"] = iframe["aria-label"] = ubi["mapa_titulo"]
+    destino = soup.select_one(ubi["insertar_antes"])
+    if destino:
+        destino.insert_before(BeautifulSoup(ubi["html"], "html.parser"))
     if soup.head:
         soup.head.append(soup.new_tag("link", rel="stylesheet", href="/assets/corvimet.css"))
     for sc in soup.find_all("script", type="application/ld+json"):
