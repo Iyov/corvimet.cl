@@ -29,3 +29,8 @@ desktop.ini
 
 # Entregables para el cliente (no se publican en el repo)
 entregables/
+
+# Credenciales locales (nunca en el repo)
+cloudflare-*.txt
+*credenciales*
+*.pass

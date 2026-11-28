@@ -29,3 +29,7 @@
 
 /.well-known/security.txt
   Content-Type: text/plain; charset=utf-8
+
+# Versiones de prueba (*.*.workers.dev): que Google no las indexe como duplicado de corvimet.cl
+https://:worker.:subdomain.workers.dev/*
+  X-Robots-Tag: noindex, nofollow

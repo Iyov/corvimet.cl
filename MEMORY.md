@@ -2,14 +2,28 @@
 
 Registro de decisiones, estado y aprendizajes. Las entradas nuevas van arriba.
 
-## Estado actual (2026-11-18)
+## Plan de trabajo (desde 2026-11-28)
+Propuesta **aprobada** por Patricio y Giselle el 2026-11-28. Se avanza una tarea a la vez y se informa al cliente al cerrar cada una (informes en `entregables/`, DOCX + PDF de una página, simples).
+- [x] Informe de avance N.º 1 (`entregables/Corvimet.cl-Informe-Avance-01-FB`)
+- [x] Cuenta de Cloudflare a nombre de Corvimet creada el 2026-11-28 (D14; correo del negocio fuera del repo); `wrangler login` hecho
+- [x] Subdominio `corvimet.workers.dev`; worker renombrado a `prueba` → `https://prueba.corvimet.workers.dev` (pública, con noindex); Zero Trust Free (equipo `plain-brook-8d73`); Access "Solo previsualizaciones" (`<rama>-prueba.corvimet.workers.dev`) con política "Cloudflare account members"; Workers Builds conectado a `Iyov/corvimet.cl` (`main`, sin build, `npx wrangler deploy`, previews activadas; app de GitHub instalada solo en este repo)
+- [ ] Política de Access con los correos de los revisores (Patricio, Giselle)
+- [ ] **En la publicación:** proteger `/admin*` con su propia app de Access; evaluar renombrar el worker (hoy `prueba`) antes de asignarle corvimet.cl + Workers Builds con preview y Access para revisores
+- [ ] Etapa 1: correcciones (requiere correo oficial, WhatsApp, texto de política de entrega, dirección y horario)
+- [ ] Etapa 2: fichas técnicas, fotos, "Cotizar por WhatsApp", formulario con Turnstile, SEO on-page
+- [ ] Etapa 3: diseño nuevo móvil primero
+- [ ] Etapa 4: mantenedor (Worker + D1 + R2 + Access)
+- [ ] Etapa 5: tienda con Flow
+- [ ] Publicación: Google, DNS/NIC Chile, correo, seguimiento SEO 8 semanas
+
+## Estado (2026-11-18)
 - Mirror completo: 86 URLs recorridas, 37 páginas únicas y unos 610 recursos. Faltan 3 que también fallan en el origen (`wp-comments-post.php` 403, `particles.min.js` 404, `shade.png` 404).
 - `public/`: 620 scripts y 448 estilos en línea extraídos (deduplicados en unos 90 archivos), 613 elementos de WordPress eliminados.
 - `verify.py`: 0 errores. Chrome Canary 160: 0 violaciones de CSP y 0 errores JS en 8 páginas.
 - Repo público: https://github.com/Iyov/corvimet.cl (CI `verify` en verde, Dependabot, secret scanning y push protection activos).
 - Encargo autorizado por los dueños de Corvimet. Propuesta (entregable privado, fuera del repo) en **5 etapas + publicación**: correcciones → fichas y cotización → diseño nuevo → mantenedor → tienda con Flow → publicación (Google, dominio y correo). La venta online es **obligatoria**.
 - Documentación v2: SSD 2.0, `docs/04-producto-y-mejoras.md` (visión y criterios de aceptación) y `docs/05-despliegue-y-entornos.md` (entornos, secretos y paso a producción).
-- **Pendiente del cliente:** aprobación de la propuesta; uso del correo @corvimet.cl; reglas de despacho; forma de emitir la boleta o factura; correos de los administradores; titular de la cuenta de Cloudflare (D14); accesos de Flow, Google, NIC Chile y cPanelHost.
+- **Pendiente del cliente:** ~~aprobación de la propuesta~~ (aprobada 2026-11-28); uso del correo @corvimet.cl; reglas de despacho; forma de emitir la boleta o factura; correos de los administradores; titular de la cuenta de Cloudflare (D14); accesos de Flow, Google, NIC Chile y cPanelHost.
 - **Siguiente técnico:** crear la cuenta de Cloudflare, conectar Workers Builds (preview), y luego la etapa 1.
 - Hallazgos móviles: el popup "Política de entrega" cubre toda la pantalla, el banner de cookies ocupa media pantalla y el botón de WhatsApp tapa "Ajustes de Cookies" (`MOBILE=1 node tools/check-browser.mjs …`).
 
@@ -29,6 +43,9 @@ Registro de decisiones, estado y aprendizajes. Las entradas nuevas van arriba.
 ## Decisiones
 | Fecha | Decisión | Motivo |
 |---|---|---|
+| 2026-11-28 | URL principal `prueba.corvimet.workers.dev` abierta para que el cliente revise sin login (contenido ya público); previews por rama con Access. Pedido del usuario | Revisión simple para el cliente |
+| 2026-11-28 | Preview en workers.dev con Cloudflare Access y `X-Robots-Tag: noindex` para `https://:worker.:subdomain.workers.dev/*` en `_headers` | Evitar acceso público y contenido duplicado en Google antes de publicar |
+| 2026-11-28 | Propuesta aprobada; inicio del desarrollo. Informes al cliente: una página, resumidos y sin términos técnicos | Pedido del usuario |
 | 2026-11-18 | **Arquitectura confirmada por el usuario: opción A**, tienda y mantenedor a medida en Cloudflare (Worker + D1 + R2 + Access + Flow API). Se descartaron WooCommerce (completo o headless) y SaaS (Jumpseller o Shopify) | Máxima seguridad, sin WordPress que mantener y sin costo de hosting |
 | 2026-11-18 | Venta online **obligatoria** con Flow (pasarela actual) y mantenedor de productos (precios, ofertas programadas, edición, pedidos) | Pedido del cliente; diseño en SSD §10: Worker + D1 + R2 + Access |
 | 2026-11-18 | La instalación de Search Console, GA4, conversiones de Ads y Google Business es parte del servicio ofrecido | Pedido del usuario; procedimiento en docs/03 |
