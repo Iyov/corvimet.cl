@@ -39,5 +39,5 @@ Nuevo sitio y tienda online de corvimet.cl en Cloudflare: páginas estáticas en
 pip install -r requirements.txt
 python tools/harden.py && python tools/verify.py
 python tools/serve.py 8765
-MSYS_NO_PATHCONV=1 node tools/check-browser.mjs http://127.0.0.1:8765 / /store/ /producto/molde-poste/
+MSYS_NO_PATHCONV=1 node tools/check-browser.mjs http://127.0.0.1:8765 / /tienda/ /producto/molde-poste/
 ```

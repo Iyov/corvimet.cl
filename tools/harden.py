@@ -4,11 +4,13 @@
   para que la CSP no necesite 'unsafe-inline' ni hashes.
 - Elimina huellas de WordPress, emojis remotos, speculation rules y enlaces a feeds/API.
 - Reescribe los recursos externos restantes (Google Fonts, Gravatar) a copias locales.
-- Genera _headers (cabeceras de seguridad), robots.txt y .well-known/security.txt.
+- Aplica las correcciones de contenido de config/contenido.json (traducciones, tildes,
+  páginas excluidas, direcciones renombradas y enlaces).
+- Genera _headers, _redirects, robots.txt y .well-known/security.txt.
 
 Uso: python tools/harden.py
 """
-import hashlib, os, re, shutil, sys
+import hashlib, json, os, re, shutil, sys
 from datetime import date, timedelta
 from urllib.parse import urljoin
 from bs4 import BeautifulSoup, Comment
@@ -22,15 +24,25 @@ OUT = os.path.join(REPO, "public")
 CONFIG = os.path.join(REPO, "config")
 BASE = "https://corvimet.cl/"
 
+with open(os.path.join(CONFIG, "contenido.json"), encoding="utf-8") as _f:
+    CONTENIDO = json.load(_f)
+
 # Rutas que no se publican (no aportan al sitio estático o filtran información)
-EXCLUDE_DIRS = ("author",)  # /author/admin/ revela el usuario de WordPress
+# /author/admin/ revela el usuario de WordPress; el resto son páginas de plantilla (config/contenido.json)
+EXCLUDE_DIRS = ("author", *CONTENIDO["excluir"])
+RENAMES = {k.replace("/", os.sep): v.replace("/", os.sep) for k, v in CONTENIDO["renombrar"].items()}
+TEXTOS = CONTENIDO["textos"]
+PATRONES = [(re.compile(a), b) for a, b in CONTENIDO["patrones"]]
+PALABRAS = re.compile(r"\b(" + "|".join(map(re.escape, CONTENIDO["palabras"])) + r")\b")
+ENLACES = CONTENIDO["enlaces"]
+TEXT_ATTRS = ("aria-label", "placeholder", "title", "alt")
 EXCLUDE_FILES = re.compile(r"^(_mirror_manifest\.json|wp-sitemap.*\.(xml|xsl)|robots\.txt)$")
 
 ALLOWED_FRAME_HOSTS = ("maps.google.com", "www.google.com")
 DROP_LINK_REL = {"edituri", "wlwmanifest", "pingback", "shortlink", "profile",
                  "https://api.w.org/", "dns-prefetch", "preconnect", "alternate"}
 
-stats = {"scripts": 0, "styles": 0, "pages": 0, "removed": 0}
+stats = {"scripts": 0, "styles": 0, "pages": 0, "removed": 0, "textos": 0}
 
 
 def h(data: bytes) -> str:
@@ -66,6 +78,56 @@ def localize(url: str, page_url: str):
     return rel if os.path.exists(os.path.join(SRC, *rel.lstrip("/").split("/"))) else None
 
 
+def traducir(texto: str) -> str:
+    """Traduce un texto visible: coincidencia exacta, luego patrones y por último tildes."""
+    core = texto.strip()
+    if not core:
+        return texto
+    nuevo = TEXTOS.get(core)
+    if nuevo is None:
+        nuevo = core
+        for rx, rep in PATRONES:
+            nuevo = rx.sub(rep, nuevo)
+    nuevo = PALABRAS.sub(lambda m: CONTENIDO["palabras"][m.group(1)], nuevo)
+    if nuevo == core:
+        return texto
+    stats["textos"] += 1
+    i = texto.find(core)
+    return texto[:i] + nuevo + texto[i + len(core):]
+
+
+def corregir_enlace(url: str) -> str:
+    m = re.match(r"^((?:https?:)?//(?:www\.)?corvimet\.cl)?([^?#]*)(.*)$", url)
+    if m.group(2) in ENLACES:
+        return ENLACES[m.group(2)] + m.group(3)
+    return url
+
+
+def corregir_contenido(soup):
+    """Etapa 1: traducciones, tildes, enlaces y elementos sin backend (config/contenido.json)."""
+    for sel in CONTENIDO["eliminar"]:
+        for el in soup.select(sel):
+            el.decompose(); stats["removed"] += 1
+    for node in soup.find_all(string=True):
+        if isinstance(node, Comment) or node.parent.name in ("script", "style"):
+            continue
+        nuevo = traducir(str(node))
+        if nuevo != str(node):
+            node.replace_with(nuevo)
+    for tag in soup.find_all(True):
+        for attr in TEXT_ATTRS:
+            if isinstance(tag.get(attr), str):
+                tag[attr] = traducir(tag[attr])
+        es_meta_texto = tag.name == "meta" and (tag.get("property", "").startswith("og:")
+                                                or tag.get("name") in ("description", "twitter:title"))
+        if es_meta_texto and tag.get("content") and not tag["content"].startswith(("http", "/")):
+            tag["content"] = traducir(tag["content"])
+        if tag.name in ("a", "link") and tag.get("href"):
+            tag["href"] = corregir_enlace(tag["href"])
+    for sc in soup.find_all("script", type="application/ld+json"):
+        sc.string = PALABRAS.sub(lambda m: CONTENIDO["palabras"][m.group(1)], sc.string or "")
+
+
 def harden_html(path_in: str, path_out: str, page_url: str):
     with open(path_in, encoding="utf-8", errors="replace") as f:
         soup = BeautifulSoup(f.read(), "html.parser")
@@ -79,6 +141,9 @@ def harden_html(path_in: str, path_out: str, page_url: str):
             link.decompose(); stats["removed"] += 1
     for c in soup.find_all(string=lambda s: isinstance(s, Comment)):
         c.extract()
+
+    # 1b. Correcciones de contenido (etapa 1)
+    corregir_contenido(soup)
 
     # 2. Scripts: quitar emojis y speculationrules, externalizar los inline ejecutables
     for sc in soup.find_all("script"):
@@ -153,6 +218,10 @@ def harden_html(path_in: str, path_out: str, page_url: str):
     # 5. Dominio absoluto -> raíz relativa (incluye JSON escapado)
     html = re.sub(r"https?:\\/\\/(?:www\.)?corvimet\.cl", "", html)
     html = re.sub(r"(?:https?:)?//(?:www\.)?corvimet\.cl(?=[/\"'\s?#)<]|$)", "", html)
+    # Direcciones renombradas también dentro de JSON y JSON-LD (escapadas o no)
+    for viejo, nuevo in ENLACES.items():
+        if viejo.startswith("/producto/"):
+            html = html.replace(viejo, nuevo).replace(viejo.replace("/", "\\/"), nuevo.replace("/", "\\/"))
     os.makedirs(os.path.dirname(path_out), exist_ok=True)
     with open(path_out, "w", encoding="utf-8", newline="\n") as f:
         f.write(html)
@@ -167,6 +236,9 @@ def copy_tree():
         top = rel_dir.split(os.sep)[0]
         if top in EXCLUDE_DIRS:
             continue
+        for viejo, nuevo in RENAMES.items():
+            if rel_dir == viejo or rel_dir.startswith(viejo + os.sep):
+                rel_dir = nuevo + rel_dir[len(viejo):]
         for fn in files:
             if rel_dir == "." and EXCLUDE_FILES.match(fn):
                 continue
@@ -200,7 +272,7 @@ def fix_css(path):
 
 def write_config_files():
     # _headers y robots.txt viven en config/ (editables) y se copian a public/
-    for fn in ("_headers", "robots.txt"):
+    for fn in ("_headers", "_redirects", "robots.txt"):
         shutil.copy2(os.path.join(CONFIG, fn), os.path.join(OUT, fn))
     wk = os.path.join(OUT, ".well-known")
     os.makedirs(wk, exist_ok=True)
@@ -215,4 +287,5 @@ if __name__ == "__main__":
     copy_tree()
     write_config_files()
     print(f"public/ generado: {stats['pages']} páginas, {stats['scripts']} scripts y "
-          f"{stats['styles']} estilos externalizados, {stats['removed']} elementos eliminados")
+          f"{stats['styles']} estilos externalizados, {stats['removed']} elementos eliminados, "
+          f"{stats['textos']} textos corregidos")

@@ -1,0 +1,30 @@
+# Redirecciones 301 (Workers Static Assets). Etapa 1: páginas de plantilla eliminadas y direcciones corregidas.
+# No cambiar URL públicas sin una regla aquí (ver AGENTS.md, regla SEO).
+
+# Páginas de plantilla en inglés
+/about/ / 301
+/about / 301
+/contact/ /#contacto 301
+/contact /#contacto 301
+/services/ / 301
+/services / 301
+/reviews/ / 301
+/reviews / 301
+/why-choose-us/ / 301
+/why-choose-us / 301
+/sample-page/ / 301
+/sample-page / 301
+/hello-world/ / 301
+/hello-world / 301
+/category/* / 301
+/author/* / 301
+
+# Tienda duplicada (plantilla) y cuenta de WordPress sin backend
+/store/ /tienda/ 301
+/store /tienda/ 301
+/mi-cuenta/* / 301
+/mi-cuenta / 301
+
+# Producto con dirección incorrecta
+/producto/wea/ /producto/betonera-130l-electrica/ 301
+/producto/wea /producto/betonera-130l-electrica/ 301

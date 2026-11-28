@@ -1,0 +1,117 @@
+{
+  "_comentario": "Correcciones de contenido que aplica tools/harden.py (etapa 1). Las páginas excluidas necesitan su 301 en config/_redirects.",
+  "excluir": [
+    "about",
+    "contact",
+    "services",
+    "reviews",
+    "why-choose-us",
+    "sample-page",
+    "hello-world",
+    "category",
+    "store",
+    "mi-cuenta"
+  ],
+  "renombrar": {
+    "producto/wea": "producto/betonera-130l-electrica"
+  },
+  "enlaces": {
+    "/store": "/tienda/",
+    "/store/": "/tienda/",
+    "/producto/wea/": "/producto/betonera-130l-electrica/",
+    "/mi-cuenta/": "/"
+  },
+  "eliminar": [
+    "form.woocommerce-ordering"
+  ],
+  "textos": {
+    "Add to cart": "Agregar al carro",
+    "Related products": "Productos relacionados",
+    "Category:": "Categoría:",
+    "Home": "Inicio",
+    "Menu": "Menú",
+    "Main Menu": "Menú principal",
+    "Cart": "Carro",
+    "Previous": "Anterior",
+    "Next": "Siguiente",
+    "Skip to content": "Saltar al contenido",
+    "Scroll to Top": "Volver arriba",
+    "Your cart is currently empty.": "Tu carro está vacío.",
+    "Return to shop": "Volver a la tienda",
+    "This page doesn't seem to exist.": "Esta página no existe.",
+    "It looks like the link pointing here was faulty. Maybe try searching?": "Es posible que el enlace esté mal escrito. Vuelve al inicio o revisa la tienda.",
+    "Necessary": "Necesarias",
+    "Functional": "Funcionales",
+    "Performance": "Rendimiento",
+    "Analytics": "Analíticas",
+    "Advertisement": "Publicidad",
+    "Others": "Otras",
+    "Necessary cookies are absolutely essential for the website to function properly. These cookies ensure basic functionalities and security features of the website, anonymously.": "Las cookies necesarias son imprescindibles para que el sitio funcione. Permiten sus funciones básicas y de seguridad, de forma anónima.",
+    "Functional cookies help to perform certain functionalities like sharing the content of the website on social media platforms, collect feedbacks, and other third-party features.": "Las cookies funcionales permiten funciones como compartir contenido del sitio en redes sociales, recoger comentarios y otras funciones de terceros.",
+    "Performance cookies are used to understand and analyze the key performance indexes of the website which helps in delivering a better user experience for the visitors.": "Las cookies de rendimiento sirven para medir y analizar el desempeño del sitio y así ofrecer una mejor experiencia a los visitantes.",
+    "Analytical cookies are used to understand how visitors interact with the website. These cookies help provide information on metrics the number of visitors, bounce rate, traffic source, etc.": "Las cookies analíticas muestran cómo los visitantes usan el sitio: número de visitas, tasa de rebote, origen del tráfico, etc.",
+    "Advertisement cookies are used to provide visitors with relevant ads and marketing campaigns. These cookies track visitors across websites and collect information to provide customized ads.": "Las cookies de publicidad muestran anuncios y campañas relevantes. Siguen a los visitantes entre sitios y recogen información para personalizar los anuncios.",
+    "Other uncategorized cookies are those that are being analyzed and have not been classified into a category as yet.": "Otras cookies que se están analizando y aún no tienen categoría.",
+    "This cookie is set by GDPR Cookie Consent plugin. The cookie is used to store the user consent for the cookies in the category \"Analytics\".": "Guarda el consentimiento del usuario para las cookies de la categoría \"Analíticas\".",
+    "The cookie is set by GDPR cookie consent to record the user consent for the cookies in the category \"Functional\".": "Guarda el consentimiento del usuario para las cookies de la categoría \"Funcionales\".",
+    "This cookie is set by GDPR Cookie Consent plugin. The cookies is used to store the user consent for the cookies in the category \"Necessary\".": "Guarda el consentimiento del usuario para las cookies de la categoría \"Necesarias\".",
+    "This cookie is set by GDPR Cookie Consent plugin. The cookie is used to store the user consent for the cookies in the category \"Other.": "Guarda el consentimiento del usuario para las cookies de la categoría \"Otras\".",
+    "This cookie is set by GDPR Cookie Consent plugin. The cookie is used to store the user consent for the cookies in the category \"Performance\".": "Guarda el consentimiento del usuario para las cookies de la categoría \"Rendimiento\".",
+    "The cookie is set by the GDPR Cookie Consent plugin and is used to store whether or not user has consented to the use of cookies. It does not store any personal data.": "Guarda si el usuario aceptó o no el uso de cookies. No guarda datos personales.",
+    "Close (Esc)": "Cerrar (Esc)",
+    "Toggle fullscreen": "Pantalla completa",
+    "Previous (arrow left)": "Anterior (flecha izquierda)",
+    "Next (arrow right)": "Siguiente (flecha derecha)",
+    "Zoom in/out": "Acercar o alejar",
+    "Share": "Compartir",
+    "View your shopping cart": "Ver el carro de compras",
+    "Menu Toggle": "Abrir o cerrar el menú",
+    "11 months": "11 meses",
+    "Privacy Overview": "Resumen de privacidad",
+    "Please enable JavaScript in your browser to complete this form.": "Activa JavaScript en tu navegador para completar este formulario.",
+    "Powered by": "Sitio de",
+    "Credits": "Créditos"
+  },
+  "patrones": [
+    [
+      "^Showing all (\\d+) results$",
+      "Mostrando los \\1 resultados"
+    ],
+    [
+      "^Showing the single result$",
+      "Mostrando el único resultado"
+    ],
+    [
+      "^Showing (\\d+)[–-](\\d+) of (\\d+) results$",
+      "Mostrando \\1–\\2 de \\3 resultados"
+    ],
+    [
+      "^(.+) quantity$",
+      "Cantidad de \\1"
+    ],
+    [
+      "^Add [“\"](.+)[”\"] to your cart$",
+      "Agregar «\\1» al carro"
+    ],
+    [
+      "^Products – ",
+      "Tienda – "
+    ],
+    [
+      "^/\\s*Page (\\d+)$",
+      "/ Página \\1"
+    ]
+  ],
+  "palabras": {
+    "ELECTRICA": "ELÉCTRICA",
+    "Electrica": "Eléctrica",
+    "electrica": "eléctrica",
+    "HORMIGON": "HORMIGÓN",
+    "Hormigon": "Hormigón",
+    "CATEGORIAS": "CATEGORÍAS",
+    "Categorias": "Categorías",
+    "POLITICA": "POLÍTICA",
+    "Politica": "Política",
+    "Telefono": "Teléfono"
+  }
+}
