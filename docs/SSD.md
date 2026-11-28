@@ -22,7 +22,7 @@ Todo corre en **Cloudflare** y el código vive en GitHub (`Iyov/corvimet.cl`).
 | Fase o etapa | Contenido | Estado |
 |---|---|---|
 | **0. Copia endurecida** | Mirror del sitio actual, extracción de JS y CSS en línea, cabeceras de seguridad, CI. Base para todo lo demás | ✅ Terminada |
-| **1. Correcciones** | Textos en español, eliminar páginas de demo y el producto "wea", un solo correo, política de entrega actualizada, avisos que no tapen la pantalla | En curso (propuesta aprobada el 2026-11-28) |
+| **1. Correcciones** | Textos en español, eliminar páginas de demo y el producto "wea", un solo correo, política de entrega actualizada, avisos que no tapen la pantalla, mapa y horario | ✅ Terminada el 2026-11-28 (en revisión del cliente en prueba.corvimet.workers.dev) |
 | **2. Fichas y cotización** | Descripción y ficha técnica de los 18 productos, imágenes optimizadas, "Cotizar por WhatsApp", formulario de contacto, SEO on-page | Pendiente |
 | **3. Diseño nuevo** | Rediseño pensado primero para el celular con la identidad actual (amarillo y negro), sección de confianza | Pendiente |
 | **4. Mantenedor** | Panel privado: precios, ofertas programadas, CRUD de productos, pedidos, auditoría | Pendiente |

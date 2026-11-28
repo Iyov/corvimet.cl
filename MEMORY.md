@@ -2,16 +2,20 @@
 
 Registro de decisiones, estado y aprendizajes. Las entradas nuevas van arriba.
 
+## Estado actual (2026-11-28)
+- Etapa 1 terminada y publicada en https://prueba.corvimet.workers.dev (PR #5 a #10). Siguiente: etapa 2, a la espera de datos técnicos y fotos de los 18 productos.
+- `main` protegida con un ruleset (PR obligatorio y check `verify`); cada PR se aprueba en cuanto pasan los checks.
+
 ## Plan de trabajo (desde 2026-11-28)
 Propuesta **aprobada** por Patricio y Giselle el 2026-11-28. Se avanza una tarea a la vez y se informa al cliente al cerrar cada una (informes en `entregables/`, DOCX + PDF de una página, simples).
 - [x] Informe de avance N.º 1 (`entregables/Corvimet.cl-Informe-Avance-01-FB`)
-- [x] Informe de avance N.º 2: etapa 1 terminada, con antes y después (`entregables/Corvimet.cl-Informe-Avance-02-FB`)
+- [x] Informe de avance N.º 2: etapa 1 terminada, con antes y después (`entregables/Corvimet.cl-Informe-Avance-02-FB`; actualizado con los plazos de entrega)
 - [x] Cuenta de Cloudflare a nombre de Corvimet creada el 2026-11-28 (D14; correo del negocio fuera del repo); `wrangler login` hecho
 - [x] Subdominio `corvimet.workers.dev`; worker renombrado a `prueba` → `https://prueba.corvimet.workers.dev` (pública, con noindex); Zero Trust Free (equipo `plain-brook-8d73`); Access del worker **desactivado** a pedido del usuario: principal y previews (`<rama>-prueba.corvimet.workers.dev`) públicas con noindex; Workers Builds conectado a `Iyov/corvimet.cl` (`main`, sin build, `npx wrangler deploy`, previews activadas; app de GitHub instalada solo en este repo)
-- [ ] **En la publicación:** proteger `/admin*` con su propia app de Access; evaluar renombrar el worker (hoy `prueba`) antes de asignarle corvimet.cl + Workers Builds con preview y Access para revisores
+- [ ] **En la publicación:** proteger `/admin*` con su propia app de Access; evaluar renombrar el worker (hoy `prueba`) antes de asignarle corvimet.cl
 - [x] Etapa 1: correcciones (publicada en prueba el 2026-11-28; texto de la política de entrega aprobado por el cliente, con plazos de entrega: Santiago 1 día hábil, regiones por transportista)
   - [x] Textos en inglés, tildes, páginas de plantilla y `/mi-cuenta/` eliminadas con 301, `/producto/wea/` → `/producto/betonera-130l-electrica/`, menú Tienda → `/tienda/`, sin selector de orden (no funciona sin backend). Todo en `config/contenido.json` + `config/_redirects`
-  - [x] Popup de política de entrega → página `/politica-de-entrega/` (texto propuesto sobre la idea de Giselle: fabricación de 3 a 5 días hábiles; **pendiente que el cliente lo apruebe**), enlazada desde el pie y la cabecera de la portada; popup de suscripción eliminado
+  - [x] Popup de política de entrega → página `/politica-de-entrega/` (texto aprobado: fabricación de 3 a 5 días hábiles; entrega en Santiago en 1 día hábil y a regiones por transportista), enlazada desde el pie y la cabecera de la portada; popup de suscripción eliminado
   - [x] Aviso de cookies compacto (`config/corvimet.css`, ~15 % del alto en móvil) y sin choque con WhatsApp
   - [x] Correo único `corvimet.trompos@gmail.com` (web y security.txt) y WhatsApp `+56 9 4105 8461` (los teléfonos de llamada no cambian)
   - [x] Mapa con la dirección real (Cam. Los Talaveras 46, Maipú) y bloque de dirección, teléfono/WhatsApp y horario (L–J 8:30–17:00, V 8:30–15:00) en Contacto
@@ -21,7 +25,7 @@ Propuesta **aprobada** por Patricio y Giselle el 2026-11-28. Se avanza una tarea
 - [ ] Etapa 5: tienda con Flow
 - [ ] Publicación: Google, DNS/NIC Chile, correo, seguimiento SEO 8 semanas
 
-## Estado (2026-11-18)
+## Estado al 2026-11-18 (histórico)
 - Mirror completo: 86 URLs recorridas, 37 páginas únicas y unos 610 recursos. Faltan 3 que también fallan en el origen (`wp-comments-post.php` 403, `particles.min.js` 404, `shade.png` 404).
 - `public/`: 620 scripts y 448 estilos en línea extraídos (deduplicados en unos 90 archivos), 613 elementos de WordPress eliminados.
 - `verify.py`: 0 errores. Chrome Canary 160: 0 violaciones de CSP y 0 errores JS en 8 páginas.
@@ -48,6 +52,7 @@ Propuesta **aprobada** por Patricio y Giselle el 2026-11-28. Se avanza una tarea
 ## Decisiones
 | Fecha | Decisión | Motivo |
 |---|---|---|
+| 2026-11-28 | Ruleset "Proteger main" (id 28297894): sin force push ni borrado, PR obligatorio con 0 aprobaciones y check `verify` requerido; bypass para Admin | Workers Builds despliega desde `main`; el merge automático solo si `verify` pasa |
 | 2026-11-28 | Datos del cliente: correo oficial `corvimet.trompos@gmail.com`, WhatsApp `+56 9 4105 8461`; previews sin login (Access desactivado) | Pedido del cliente vía el usuario |
 | 2026-11-28 | Se elimina `/store` (plantilla con "Global Tec" y teléfono ajeno) en favor de `/tienda/` (18 productos); también `/mi-cuenta/` (login de WordPress sin backend) | Duplicado y formularios que no funcionan |
 | 2026-11-28 | URL principal `prueba.corvimet.workers.dev` abierta para que el cliente revise sin login (contenido ya público); previews por rama con Access. Pedido del usuario | Revisión simple para el cliente |
@@ -65,6 +70,7 @@ Propuesta **aprobada** por Patricio y Giselle el 2026-11-28. Se avanza una tarea
 | 2026-11-18 | Sin COEP ni Trusted Types | Rompen el iframe de Maps y jQuery/Elementor (ver SSD §4.2) |
 
 ## Aprendizajes
+- La cuenta activa de `gh` en este equipo es `franciscobarrientoscaceres` (sin admin en el repo); para cambios de configuración usar `GH_TOKEN="$(gh auth token --user Iyov)"`.
 - Los enlaces del menú vienen con dominio absoluto (`https://corvimet.cl/store`): `corregir_enlace()` compara sin dominio.
 - `_redirects` y `_headers` viven en `config/` y `harden.py` los copia a `public/`.
 - El mirror guardó `font.woff2?5.11.0` como `font_<hash>.woff2`; `harden.py` también lo publica con el nombre original.
