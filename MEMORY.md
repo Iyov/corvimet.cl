@@ -9,7 +9,11 @@ Propuesta **aprobada** por Patricio y Giselle el 2026-11-28. Se avanza una tarea
 - [x] Subdominio `corvimet.workers.dev`; worker renombrado a `prueba` → `https://prueba.corvimet.workers.dev` (pública, con noindex); Zero Trust Free (equipo `plain-brook-8d73`); Access "Solo previsualizaciones" (`<rama>-prueba.corvimet.workers.dev`) con política "Cloudflare account members"; Workers Builds conectado a `Iyov/corvimet.cl` (`main`, sin build, `npx wrangler deploy`, previews activadas; app de GitHub instalada solo en este repo)
 - [ ] Política de Access con los correos de los revisores (Patricio, Giselle)
 - [ ] **En la publicación:** proteger `/admin*` con su propia app de Access; evaluar renombrar el worker (hoy `prueba`) antes de asignarle corvimet.cl + Workers Builds con preview y Access para revisores
-- [ ] Etapa 1: correcciones (requiere correo oficial, WhatsApp, texto de política de entrega, dirección y horario)
+- [ ] Etapa 1: correcciones
+  - [x] Textos en inglés, tildes, páginas de plantilla y `/mi-cuenta/` eliminadas con 301, `/producto/wea/` → `/producto/betonera-130l-electrica/`, menú Tienda → `/tienda/`, sin selector de orden (no funciona sin backend). Todo en `config/contenido.json` + `config/_redirects`
+  - [ ] Popup de política de entrega → página fija (requiere texto del cliente)
+  - [ ] Banner de cookies compacto que no choque con WhatsApp
+  - [ ] Correo único, WhatsApp y mapa con dirección real (requiere datos del cliente)
 - [ ] Etapa 2: fichas técnicas, fotos, "Cotizar por WhatsApp", formulario con Turnstile, SEO on-page
 - [ ] Etapa 3: diseño nuevo móvil primero
 - [ ] Etapa 4: mantenedor (Worker + D1 + R2 + Access)
@@ -43,6 +47,7 @@ Propuesta **aprobada** por Patricio y Giselle el 2026-11-28. Se avanza una tarea
 ## Decisiones
 | Fecha | Decisión | Motivo |
 |---|---|---|
+| 2026-11-28 | Se elimina `/store` (plantilla con "Global Tec" y teléfono ajeno) en favor de `/tienda/` (18 productos); también `/mi-cuenta/` (login de WordPress sin backend) | Duplicado y formularios que no funcionan |
 | 2026-11-28 | URL principal `prueba.corvimet.workers.dev` abierta para que el cliente revise sin login (contenido ya público); previews por rama con Access. Pedido del usuario | Revisión simple para el cliente |
 | 2026-11-28 | Preview en workers.dev con Cloudflare Access y `X-Robots-Tag: noindex` para `https://:worker.:subdomain.workers.dev/*` en `_headers` | Evitar acceso público y contenido duplicado en Google antes de publicar |
 | 2026-11-28 | Propuesta aprobada; inicio del desarrollo. Informes al cliente: una página, resumidos y sin términos técnicos | Pedido del usuario |
@@ -58,6 +63,8 @@ Propuesta **aprobada** por Patricio y Giselle el 2026-11-28. Se avanza una tarea
 | 2026-11-18 | Sin COEP ni Trusted Types | Rompen el iframe de Maps y jQuery/Elementor (ver SSD §4.2) |
 
 ## Aprendizajes
+- Los enlaces del menú vienen con dominio absoluto (`https://corvimet.cl/store`): `corregir_enlace()` compara sin dominio.
+- `_redirects` y `_headers` viven en `config/` y `harden.py` los copia a `public/`.
 - El mirror guardó `font.woff2?5.11.0` como `font_<hash>.woff2`; `harden.py` también lo publica con el nombre original.
 - Durante el mirror quedaron URLs `https:/_ext/...` (con una sola barra); `strip_domain()` las normaliza.
 - Git Bash convierte `/ruta` en `C:/Program Files/Git/ruta` al pasarla a Node: usar `MSYS_NO_PATHCONV=1`.
