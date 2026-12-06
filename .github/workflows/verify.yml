@@ -30,7 +30,14 @@ jobs:
           node-version: "24"
 
       - name: Instalar dependencias
-        run: pip install -r requirements.txt
+        run: |
+          pip install -r requirements.txt
+          npm ci
+
+      - name: Worker: tipos y pruebas (Vitest en el runtime de Workers)
+        run: |
+          npm run typecheck
+          npm test
 
       - name: public/ está al día con config/
         run: |
@@ -38,6 +45,8 @@ jobs:
           diff -q config/robots.txt public/robots.txt
           diff -q config/_redirects public/_redirects
           diff -q config/corvimet.css public/assets/corvimet.css
+          diff -q config/corvimet-cotizar.js public/assets/corvimet-cotizar.js
+          diff -q config/corvimet-contacto.js public/assets/corvimet-contacto.js
 
       - name: Verificación estática
         run: python tools/verify.py

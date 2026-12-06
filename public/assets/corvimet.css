@@ -91,3 +91,44 @@
 .corvimet-cotizar svg {
   flex: none;
 }
+
+/* Formulario de contacto propio (etapa 2) */
+.corvimet-contacto .corvimet-trampa {
+  position: absolute !important;
+  left: -10000px !important;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+.corvimet-contacto .corvimet-turnstile:empty {
+  display: none;
+}
+.corvimet-contacto .corvimet-turnstile {
+  margin-bottom: 10px;
+}
+.corvimet-estado {
+  margin-top: 12px;
+  padding: 10px 14px;
+  border-radius: 4px;
+  background: #fff;
+  color: #222;
+  font-size: 15px;
+  line-height: 1.4;
+}
+.corvimet-estado:empty {
+  display: none;
+}
+.corvimet-estado--ok {
+  background: #e8f5ee;
+  color: #14532d;
+  font-weight: 600;
+}
+.corvimet-estado--error {
+  background: #fdecea;
+  color: #8a1c13;
+  font-weight: 600;
+}
+.corvimet-contacto button[disabled] {
+  opacity: 0.7;
+  cursor: progress;
+}

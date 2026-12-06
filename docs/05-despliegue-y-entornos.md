@@ -63,8 +63,15 @@ Bindings en `wrangler.jsonc` (ejemplo, se completa en la etapa 4):
 ```bash
 npx wrangler secret put FLOW_API_KEY         # lo ingresa el titular de Flow
 npx wrangler secret put FLOW_SECRET_KEY      # lo ingresa el titular de Flow
-npx wrangler secret put TURNSTILE_SECRET
+npx wrangler secret put TURNSTILE_SECRET     # producción
+
+# Previews: no heredan los secretos de producción.
+npx wrangler preview base-config secret put TURNSTILE_SECRET        # para las previews nuevas
+npx wrangler preview secret put TURNSTILE_SECRET --name <rama>      # para una preview ya creada
 ```
+- **Turnstile (etapa 2):** mientras no exista el widget real, el sitio usa la *sitekey* de prueba pública `1x00000000000000000000AA` (`config/contenido.json` → `contacto.sitekey`) y el Worker el secreto de prueba `1x0000000000000000000000000000000AA`: siempre validan y muestran el aviso "Solo para pruebas". Al publicar: crear el widget con los hostnames `corvimet.cl` y `prueba.corvimet.workers.dev`, poner su *sitekey* en `contenido.json` y su secreto con los comandos de arriba.
+- **Correo del formulario:** `EMAIL_MODE` (`vars` y `previews.vars` de `wrangler.jsonc`) es `"simulado"`: no envía nada y el sitio lo avisa. Para activarlo: `corvimet.cl` en Cloudflare DNS, dominio habilitado en Email Service, binding `"send_email": [{ "name": "EMAIL" }]`, `EMAIL_MODE: "real"` y plan Workers Paid (la confirmación al remitente va a direcciones no verificadas).
+- **Límite de envíos:** binding `CONTACT_LIMITER` (5 por minuto por IP); las previews usan otro `namespace_id`.
 - Las claves de **producción** de Flow las escribe el titular de la cuenta directamente en el prompt o en el panel. No se envían por correo ni por WhatsApp.
 - Preview y local usan las claves **sandbox** de Flow.
 - Local: archivo `.dev.vars` (en `.gitignore`).
@@ -77,8 +84,8 @@ npx wrangler secret put TURNSTILE_SECRET
 
 ## 4. Flujo diario de trabajo
 1. `git switch -c etapa-2/fichas`
-2. Desarrollar en local (`npx wrangler dev`; en la fase 0, `python tools/harden.py && python tools/serve.py`).
-3. Verificar: `python tools/verify.py` · `npm test` (etapa 4 en adelante) · `node tools/check-browser.mjs …` (Chrome Canary, también con `MOBILE=1`).
+2. Desarrollar en local: `npm ci`, `python tools/harden.py` y `npx wrangler dev` (sitio + Worker, con `TURNSTILE_SECRET` de prueba en `.dev.vars`). Solo estático: `python tools/serve.py`.
+3. Verificar: `python tools/verify.py` · `npm run typecheck && npm test` (Worker) · `node tools/check-browser.mjs …` (Chrome Canary, también con `MOBILE=1`).
 4. `git push` y abrir el PR. CI corre las verificaciones y Workers Builds crea la **preview**.
 5. Se comparte la URL de preview con el cliente; el cliente aprueba.
 6. Merge a `main`, que **despliega a producción**.

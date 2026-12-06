@@ -361,33 +361,9 @@
 <div class="elementor-container elementor-column-gap-no">
 <div class="elementor-column elementor-col-50 elementor-inner-column elementor-element elementor-element-11b2b83b" data-element_type="column" data-id="11b2b83b">
 <div class="elementor-widget-wrap elementor-element-populated">
-<div class="elementor-element elementor-element-44f5040c elementor-button-align-end elementor-mobile-button-align-center elementor-widget elementor-widget-form" data-element_type="widget" data-id="44f5040c" data-settings='{"step_next_label":"Next","step_previous_label":"Previous","button_width":"100","step_type":"number_text","step_icon_shape":"circle"}' data-widget_type="form.default">
+<div class="elementor-element elementor-element-44f5040c elementor-button-align-end elementor-mobile-button-align-center elementor-widget elementor-widget-form" data-element_type="widget" data-id="44f5040c" data-settings='{"step_next_label":"Next","step_previous_label":"Previous","button_width":"100","step_type":"number_text","step_icon_shape":"circle"}'>
 <div class="elementor-widget-container">
-<form class="elementor-form" method="post" name="New Form">
-<input name="post_id" type="hidden" value="630"/>
-<input name="form_id" type="hidden" value="44f5040c"/>
-<input name="referer_title" type="hidden" value=""/>
-<input name="queried_id" type="hidden" value="630"/>
-<div class="elementor-form-fields-wrapper elementor-labels-">
-<div class="elementor-field-type-text elementor-field-group elementor-column elementor-field-group-name elementor-col-50">
-<label class="elementor-field-label elementor-screen-only" for="form-field-name">Nombre</label><input class="elementor-field elementor-size-sm elementor-field-textual" id="form-field-name" name="form_fields[name]" placeholder="Nombre" size="1" type="text"/> </div>
-<div class="elementor-field-type-text elementor-field-group elementor-column elementor-field-group-b26ecb6 elementor-col-50 elementor-field-required">
-<label class="elementor-field-label elementor-screen-only" for="form-field-b26ecb6">Teléfono</label><input aria-required="true" class="elementor-field elementor-size-sm elementor-field-textual" id="form-field-b26ecb6" name="form_fields[b26ecb6]" placeholder="Teléfono" required="required" size="1" type="text"/> </div>
-<div class="elementor-field-type-email elementor-field-group elementor-column elementor-field-group-email elementor-col-100 elementor-field-required">
-<label class="elementor-field-label elementor-screen-only" for="form-field-email">Email</label><input aria-required="true" class="elementor-field elementor-size-sm elementor-field-textual" id="form-field-email" name="form_fields[email]" placeholder="Email" required="required" size="1" type="email"/> </div>
-<div class="elementor-field-type-textarea elementor-field-group elementor-column elementor-field-group-message elementor-col-100">
-<label class="elementor-field-label elementor-screen-only" for="form-field-message">Mensaje</label><textarea class="elementor-field-textual elementor-field elementor-size-sm" id="form-field-message" name="form_fields[message]" placeholder="Mensaje" rows="4"></textarea> </div>
-<div class="elementor-field-group elementor-column elementor-field-type-submit elementor-col-100 e-form__buttons">
-<button class="elementor-button elementor-size-sm" type="submit">
-<span>
-<span class="elementor-button-icon">
-</span>
-<span class="elementor-button-text">Enviar Mensaje</span>
-</span>
-</button>
-</div>
-</div>
-</form>
+<form action="/api/contact" class="elementor-form corvimet-contacto" data-sitekey="1x00000000000000000000AA" id="corvimet-contacto" method="post"><div class="elementor-form-fields-wrapper elementor-labels-"><div class="elementor-field-type-text elementor-field-group elementor-column elementor-col-50 elementor-field-required"><label class="elementor-field-label elementor-screen-only" for="cf-nombre">Nombre</label><input autocomplete="name" class="elementor-field elementor-size-sm elementor-field-textual" id="cf-nombre" maxlength="100" minlength="2" name="nombre" placeholder="Nombre" required="" type="text"/></div><div class="elementor-field-type-tel elementor-field-group elementor-column elementor-col-50"><label class="elementor-field-label elementor-screen-only" for="cf-telefono">Teléfono (opcional)</label><input autocomplete="tel" class="elementor-field elementor-size-sm elementor-field-textual" id="cf-telefono" maxlength="30" name="telefono" placeholder="Teléfono (opcional)" type="tel"/></div><div class="elementor-field-type-email elementor-field-group elementor-column elementor-col-100 elementor-field-required"><label class="elementor-field-label elementor-screen-only" for="cf-email">Correo</label><input autocomplete="email" class="elementor-field elementor-size-sm elementor-field-textual" id="cf-email" maxlength="254" name="email" placeholder="Correo" required="" type="email"/></div><div class="elementor-field-type-textarea elementor-field-group elementor-column elementor-col-100 elementor-field-required"><label class="elementor-field-label elementor-screen-only" for="cf-mensaje">Mensaje</label><textarea class="elementor-field-textual elementor-field elementor-size-sm" id="cf-mensaje" maxlength="3000" minlength="5" name="mensaje" placeholder="Mensaje" required="" rows="4"></textarea></div><div aria-hidden="true" class="corvimet-trampa"><label for="cf-sitio-web">No completar</label><input autocomplete="off" id="cf-sitio-web" name="sitio_web" tabindex="-1" type="text"/></div><div class="elementor-field-group elementor-column elementor-col-100 corvimet-turnstile" id="corvimet-turnstile"></div><div class="elementor-field-group elementor-column elementor-field-type-submit elementor-col-100 e-form__buttons"><button class="elementor-button elementor-size-sm" type="submit"><span class="elementor-button-text">Enviar mensaje</span></button></div><div aria-live="polite" class="elementor-column elementor-col-100 corvimet-estado" id="corvimet-estado" role="status"></div><noscript><p class="corvimet-estado">Para enviar el formulario necesitas JavaScript. También puedes escribirnos por WhatsApp al <a href="https://wa.me/56941058461" rel="noopener noreferrer">+56 9 4105 8461</a> o a <a href="mailto:corvimet.trompos@gmail.com">corvimet.trompos@gmail.com</a>.</p></noscript></div></form>
 </div>
 </div>
 </div>
@@ -706,5 +682,5 @@
 <script id="wpforms-mailcheck-js" src="/wp-content/plugins/wpforms-lite/assets/js/mailcheck.min.js"></script>
 <script id="wpforms-js" src="/wp-content/plugins/wpforms-lite/assets/js/wpforms.js"></script>
 <script src="/assets/inline/cd9ed45dfad222ab185f.js"></script>
-</body>
+<script defer="" src="/assets/corvimet-contacto.js"></script></body>
 </html>

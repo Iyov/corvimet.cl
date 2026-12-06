@@ -209,6 +209,67 @@ def agregar_cotizar(soup, page_url: str):
     soup.body.append(soup.new_tag("script", src="/assets/corvimet-cotizar.js", defer=""))
 
 
+def campo_contacto(tipo_css: str, ancho: int, id_: str, etiqueta: str, control: str, requerido: bool) -> str:
+    """Grupo de campo con las clases de Elementor (mismo aspecto que el formulario original)."""
+    req = " elementor-field-required" if requerido else ""
+    return (f'<div class="elementor-field-type-{tipo_css} elementor-field-group elementor-column '
+            f'elementor-col-{ancho}{req}"><label class="elementor-field-label elementor-screen-only" '
+            f'for="{id_}">{etiqueta}</label>{control}</div>')
+
+
+def formulario_contacto(sitekey: str) -> str:
+    entrada = 'class="elementor-field elementor-size-sm elementor-field-textual"'
+    campos = "".join([
+        campo_contacto("text", 50, "cf-nombre", "Nombre",
+                       f'<input {entrada} id="cf-nombre" name="nombre" type="text" placeholder="Nombre" '
+                       f'autocomplete="name" minlength="2" maxlength="100" required>', True),
+        campo_contacto("tel", 50, "cf-telefono", "Teléfono (opcional)",
+                       f'<input {entrada} id="cf-telefono" name="telefono" type="tel" '
+                       f'placeholder="Teléfono (opcional)" autocomplete="tel" maxlength="30">', False),
+        campo_contacto("email", 100, "cf-email", "Correo",
+                       f'<input {entrada} id="cf-email" name="email" type="email" placeholder="Correo" '
+                       f'autocomplete="email" maxlength="254" required>', True),
+        campo_contacto("textarea", 100, "cf-mensaje", "Mensaje",
+                       '<textarea class="elementor-field-textual elementor-field elementor-size-sm" id="cf-mensaje" '
+                       'name="mensaje" rows="4" placeholder="Mensaje" minlength="5" maxlength="3000" required>'
+                       '</textarea>', True),
+    ])
+    return (
+        f'<form class="elementor-form corvimet-contacto" id="corvimet-contacto" method="post" '
+        f'action="/api/contact" data-sitekey="{sitekey}">'
+        '<div class="elementor-form-fields-wrapper elementor-labels-">'
+        + campos +
+        # Campo trampa: fuera de la pantalla; las personas no lo ven ni llegan con el tabulador
+        '<div class="corvimet-trampa" aria-hidden="true"><label for="cf-sitio-web">No completar</label>'
+        '<input id="cf-sitio-web" name="sitio_web" type="text" tabindex="-1" autocomplete="off"></div>'
+        '<div class="elementor-field-group elementor-column elementor-col-100 corvimet-turnstile" '
+        'id="corvimet-turnstile"></div>'
+        '<div class="elementor-field-group elementor-column elementor-field-type-submit elementor-col-100 '
+        'e-form__buttons"><button class="elementor-button elementor-size-sm" type="submit">'
+        '<span class="elementor-button-text">Enviar mensaje</span></button></div>'
+        '<div class="elementor-column elementor-col-100 corvimet-estado" id="corvimet-estado" role="status" '
+        'aria-live="polite"></div>'
+        '<noscript><p class="corvimet-estado">Para enviar el formulario necesitas JavaScript. También puedes '
+        'escribirnos por WhatsApp al <a href="https://wa.me/56941058461">+56 9 4105 8461</a> o a '
+        '<a href="mailto:corvimet.trompos@gmail.com">corvimet.trompos@gmail.com</a>.</p></noscript>'
+        '</div></form>'
+    )
+
+
+def agregar_contacto(soup):
+    """Etapa 2: reemplaza el formulario de Elementor Pro (sin backend) por el propio (config/contenido.json)."""
+    cfg = CONTENIDO["contacto"]
+    viejo = soup.select_one(cfg["selector"])
+    if not viejo:
+        return
+    widget = viejo.find_parent(attrs={"data-widget_type": True})
+    if widget:
+        del widget["data-widget_type"]  # así el JS de Elementor Pro no toma el formulario
+    viejo.replace_with(BeautifulSoup(formulario_contacto(cfg["sitekey"]), "html.parser"))
+    soup.body.append(soup.new_tag("script", src="/assets/corvimet-contacto.js", defer=""))
+    stats["formularios"] = stats.get("formularios", 0) + 1
+
+
 def harden_html(path_in: str, path_out: str, page_url: str):
     with open(path_in, encoding="utf-8", errors="replace") as f:
         soup = BeautifulSoup(f.read(), "html.parser")
@@ -226,6 +287,7 @@ def harden_html(path_in: str, path_out: str, page_url: str):
     # 1b. Correcciones de contenido (etapa 1)
     corregir_contenido(soup)
     agregar_cotizar(soup, page_url)
+    agregar_contacto(soup)
 
     # 2. Scripts: quitar emojis y speculationrules, externalizar los inline ejecutables
     for sc in soup.find_all("script"):
@@ -387,7 +449,7 @@ def write_config_files():
     # _headers y robots.txt viven en config/ (editables) y se copian a public/
     for fn in ("_headers", "_redirects", "robots.txt"):
         shutil.copy2(os.path.join(CONFIG, fn), os.path.join(OUT, fn))
-    for fn in ("corvimet.css", "corvimet-cotizar.js"):
+    for fn in ("corvimet.css", "corvimet-cotizar.js", "corvimet-contacto.js"):
         shutil.copy2(os.path.join(CONFIG, fn), os.path.join(OUT, "assets", fn))
     wk = os.path.join(OUT, ".well-known")
     os.makedirs(wk, exist_ok=True)

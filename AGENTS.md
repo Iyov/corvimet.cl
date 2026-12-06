@@ -20,15 +20,15 @@ Nuevo sitio y tienda online de corvimet.cl en Cloudflare: páginas estáticas en
 - **Cabeceras:** `_headers` no se aplica a las respuestas generadas por el Worker; usar el middleware común de cabeceras.
 - **D1:** cambios de esquema solo con migraciones nuevas en `migrations/` (nunca editar una ya aplicada). Aplicar en preview antes que en producción.
 - **SEO:** no cambiar URL públicas sin una redirección 301 (tabla `redirects` o `_redirects`).
-- **Pruebas:** Vitest con `@cloudflare/vitest-pool-workers`; obligatorias para precio vigente, firma Flow, idempotencia, RUT y JWT.
+- **Pruebas:** Vitest con `@cloudflare/vitest-plugin` (nuevo nombre de `vitest-pool-workers`); obligatorias para el formulario de contacto, precio vigente, firma Flow, idempotencia, RUT y JWT.
 
 ## Reglas
 - **Autoría:** el único autor de este repo es Francisco Barrientos (`francisco.barrientos@usach.cl`, cuenta GitHub `Iyov`). Ningún agente o herramienta de IA (Claude, Claude Code, Codex, Copilot, etc.) puede aparecer como autor, coautor ni contribuidor: no se usan trailers `Co-Authored-By`, líneas "Generated with…" en commits o PRs, ni identidades `noreply@anthropic.com` o similares.
 - **No editar `public/` a mano.** Se regenera completo con `harden.py`. Los cambios van en `tools/harden.py` o en `config/`.
-- **Nunca** agregar a la CSP `'unsafe-inline'` en scripts, `'unsafe-eval'` ni hosts de terceros sin actualizar SSD §4.2 y §6 con la justificación.
+- **Nunca** agregar a la CSP `'unsafe-inline'` en scripts, `'unsafe-eval'` ni hosts de terceros sin actualizar SSD §4.4 (RS-01, RS-03) y §10.1 con la justificación.
 - Todo JS o CSS nuevo va en archivo externo. Nada de `<script>`, `<style>` ni `on*=` en línea.
 - `_headers`: máximo 100 reglas y 2.000 caracteres por línea. No definir `Cache-Control` en `/*` (se concatena).
-- Antes de terminar un cambio: `python tools/harden.py && python tools/verify.py` debe dar 0 errores.
+- Antes de terminar un cambio: `python tools/harden.py && python tools/verify.py` debe dar 0 errores, y si se tocó `src/`, `npm run typecheck && npm test`.
 - Verificación en navegador con **Chrome Canary** (`tools/check-browser.mjs`, su valor por defecto) contra `tools/serve.py`.
 - No commitear `site/`, `screenshots/` ni `.wrangler/`. No commitear secretos (tokens de Cloudflare van en el panel o en los secrets de GitHub).
 - El crawl respeta robots.txt y pausa 150 ms entre peticiones; no bajar ese valor.
@@ -36,8 +36,10 @@ Nuevo sitio y tienda online de corvimet.cl en Cloudflare: páginas estáticas en
 
 ## Comandos
 ```bash
-pip install -r requirements.txt
+pip install -r requirements.txt && npm ci
 python tools/harden.py && python tools/verify.py
+npm run typecheck && npm test          # Worker (src/)
+npx wrangler dev                       # sitio + Worker en local (.dev.vars con TURNSTILE_SECRET de prueba)
 python tools/serve.py 8765
 MSYS_NO_PATHCONV=1 node tools/check-browser.mjs http://127.0.0.1:8765 / /tienda/ /producto/molde-poste/
 ```
