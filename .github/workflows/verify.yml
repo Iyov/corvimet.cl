@@ -34,7 +34,7 @@ jobs:
           pip install -r requirements.txt
           npm ci
 
-      - name: Worker: tipos y pruebas (Vitest en el runtime de Workers)
+      - name: "Worker: tipos y pruebas (Vitest en el runtime de Workers)"
         run: |
           npm run typecheck
           npm test
