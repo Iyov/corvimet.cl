@@ -3,3 +3,5 @@ Allow: /
 Disallow: /carrito/
 Disallow: /mi-cuenta/
 Disallow: /finalizar-compra/
+
+Sitemap: https://corvimet.cl/sitemap.xml

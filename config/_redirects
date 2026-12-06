@@ -28,3 +28,6 @@
 # Producto con dirección incorrecta
 /producto/wea/ /producto/betonera-130l-electrica/ 301
 /producto/wea /producto/betonera-130l-electrica/ 301
+
+# Sitemap de WordPress (posible envío previo en Search Console) → sitemap nuevo
+/wp-sitemap.xml /sitemap.xml 301
