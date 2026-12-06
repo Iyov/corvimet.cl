@@ -19,7 +19,12 @@ Propuesta **aprobada** por Patricio y Giselle el 2026-11-28. Se avanza una tarea
   - [x] Aviso de cookies compacto (`config/corvimet.css`, ~15 % del alto en móvil) y sin choque con WhatsApp
   - [x] Correo único `corvimet.trompos@gmail.com` (web y security.txt) y WhatsApp `+56 9 4105 8461` (los teléfonos de llamada no cambian)
   - [x] Mapa con la dirección real (Cam. Los Talaveras 46, Maipú) y bloque de dirección, teléfono/WhatsApp y horario (L–J 8:30–17:00, V 8:30–15:00) en Contacto
-- [ ] **Siguiente:** Etapa 2: fichas técnicas, fotos, "Cotizar por WhatsApp", formulario con Turnstile, SEO on-page
+- [ ] **En curso:** Etapa 2: fichas técnicas, fotos, "Cotizar por WhatsApp", formulario con Turnstile, SEO on-page
+  - [x] "Cotizar por WhatsApp" en las 18 fichas (2026-12-06): enlace `wa.me` con producto, precio, cantidad y URL; funciona sin JS (cantidad 1) y `/assets/corvimet-cotizar.js` actualiza la cantidad. Config en `contenido.json` → `cotizar`
+  - [ ] SEO on-page (títulos, descripciones, `Product` JSON-LD, sitemap)
+  - [ ] Fotos actuales a AVIF/WebP con `srcset`
+  - [ ] Formulario con Turnstile (falta decidir el envío de correo)
+  - [ ] Fichas técnicas y fotos nuevas (**pendiente del cliente**)
 - [ ] Etapa 3: diseño nuevo móvil primero
 - [ ] Etapa 4: mantenedor (Worker + D1 + R2 + Access)
 - [ ] Etapa 5: tienda con Flow
@@ -52,6 +57,7 @@ Propuesta **aprobada** por Patricio y Giselle el 2026-11-28. Se avanza una tarea
 ## Decisiones
 | Fecha | Decisión | Motivo |
 |---|---|---|
+| 2026-12-06 | "Cotizar por WhatsApp" como enlace `wa.me` estático (sin JS obligatorio, sin cambio de CSP); el mensaje lleva la URL con el dominio final `corvimet.cl` y se guarda codificado en `data-mensaje` para que el paso de dominio → raíz relativa no lo altere | Funciona en cualquier navegador y no amplía la CSP |
 | 2026-11-28 | Ruleset "Proteger main" (id 28297894): sin force push ni borrado, PR obligatorio con 0 aprobaciones y check `verify` requerido; bypass para Admin | Workers Builds despliega desde `main`; el merge automático solo si `verify` pasa |
 | 2026-11-28 | Datos del cliente: correo oficial `corvimet.trompos@gmail.com`, WhatsApp `+56 9 4105 8461`; previews sin login (Access desactivado) | Pedido del cliente vía el usuario |
 | 2026-11-28 | Se elimina `/store` (plantilla con "Global Tec" y teléfono ajeno) en favor de `/tienda/` (18 productos); también `/mi-cuenta/` (login de WordPress sin backend) | Duplicado y formularios que no funcionan |

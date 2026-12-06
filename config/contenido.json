@@ -150,5 +150,11 @@
     "mapa_titulo": "Mapa: Corvimet, Camino Los Talaveras 46, Maipú, Región Metropolitana",
     "insertar_antes": ".elementor-element-26a15e55",
     "html": "<div class=\"corvimet-ubicacion\"><h3>Dónde estamos</h3><p><strong>Dirección:</strong> Camino Los Talaveras 46, Maipú, Región Metropolitana (<a href=\"https://www.google.com/maps/search/?api=1&amp;query=Cam.+Los+Talaveras+46%2C+9280420+Maip%C3%BA%2C+Regi%C3%B3n+Metropolitana\" rel=\"noopener noreferrer\" target=\"_blank\">cómo llegar</a>)</p><p><strong>Teléfono y WhatsApp:</strong> <a href=\"tel:+56941058461\">+56 9 4105 8461</a></p><p><strong>Horario de atención:</strong></p><ul class=\"corvimet-horario\"><li><span>Lunes a jueves</span><span>8:30 a 17:00</span></li><li><span>Viernes</span><span>8:30 a 15:00</span></li><li><span>Sábado y domingo</span><span>Cerrado</span></li></ul></div>"
+  },
+  "_cotizar": "Etapa 2: botón 'Cotizar por WhatsApp' en cada ficha (tras el formulario del carro). El mensaje lleva producto, precio, cantidad y dirección; /assets/corvimet-cotizar.js actualiza la cantidad. {cantidad} se reemplaza en el navegador.",
+  "cotizar": {
+    "whatsapp": "56941058461",
+    "texto": "Cotizar por WhatsApp",
+    "mensaje": "Hola, quiero cotizar:\nProducto: {producto}\nPrecio: {precio} c/u\nCantidad: {cantidad}\n{url}"
   }
 }
