@@ -1,0 +1,134 @@
+{
+  "_comentario": "Etapa 2: SEO on-page. harden.py aplica esto sobre public/ al final (seo_pass): título, descripción, canonical y Open Graph absolutos, JSON-LD (Product, BreadcrumbList, LocalBusiness), textos alternativos y sitemap.xml. Solo las páginas listadas en 'paginas' van al sitemap y quedan indexables. Las descripciones no inventan datos técnicos: se reemplazan cuando lleguen las fichas del cliente.",
+  "base": "https://corvimet.cl",
+  "sufijo": " | Corvimet",
+  "imagen": "/wp-content/uploads/2021/06/LOGO-CORVIMET-NUEVO.jpg",
+  "h1_portada": "Corvimet: betoneras, hormigoneras y equipos para hormigón",
+  "negocio": {
+    "@type": "LocalBusiness",
+    "name": "Corvimet",
+    "description": "Fabricación de betoneras, hormigoneras y equipos para hormigón en Maipú, Santiago, con despacho a todo Chile.",
+    "telephone": "+56941058461",
+    "email": "corvimet.trompos@gmail.com",
+    "address": {
+      "@type": "PostalAddress",
+      "streetAddress": "Camino Los Talaveras 46",
+      "addressLocality": "Maipú",
+      "addressRegion": "Región Metropolitana",
+      "postalCode": "9280420",
+      "addressCountry": "CL"
+    },
+    "openingHoursSpecification": [
+      {"@type": "OpeningHoursSpecification", "dayOfWeek": ["Monday", "Tuesday", "Wednesday", "Thursday"], "opens": "08:30", "closes": "17:00"},
+      {"@type": "OpeningHoursSpecification", "dayOfWeek": "Friday", "opens": "08:30", "closes": "15:00"}
+    ],
+    "areaServed": "CL"
+  },
+  "categorias_alt": {
+    "/categoria-producto/betoneras/": "Betoneras y hormigoneras",
+    "/categoria-producto/hormigon/": "Equipos y moldes para hormigón",
+    "/categoria-producto/placas/": "Placas compactadoras"
+  },
+  "paginas": {
+    "/": {
+      "titulo": "Corvimet | Betoneras, hormigoneras y equipos para hormigón",
+      "descripcion": "Fabricamos betoneras, hormigoneras, moldes y equipos para hormigón en Maipú, Santiago. Despacho a todo Chile. Cotiza por WhatsApp."
+    },
+    "/tienda/": {
+      "titulo": "Tienda: betoneras, hormigoneras y equipos",
+      "descripcion": "Catálogo de Corvimet: betoneras y hormigoneras eléctricas y bencineras de 130 a 400 litros, moldes, mesas vibradoras y placas compactadoras."
+    },
+    "/tienda/page/2/": {
+      "titulo": "Tienda, página 2",
+      "descripcion": "Más productos de Corvimet: betoneras, hormigoneras, moldes y equipos para hormigón fabricados en Chile, con despacho a todo el país."
+    },
+    "/categoria-producto/betoneras/": {
+      "titulo": "Betoneras y hormigoneras",
+      "descripcion": "Betoneras y hormigoneras eléctricas y bencineras de 130 a 400 litros, fabricadas por Corvimet en Maipú. Despacho a todo Chile."
+    },
+    "/categoria-producto/hormigon/": {
+      "titulo": "Equipos y moldes para hormigón",
+      "descripcion": "Moldes para postes y placas, mesa y cercha vibradora y unidades motrices para trabajar el hormigón. Fabricación nacional de Corvimet."
+    },
+    "/categoria-producto/placas/": {
+      "titulo": "Placas compactadoras",
+      "descripcion": "Placa compactadora para preparar suelos, bases y rellenos antes de pavimentar. Fabricada por Corvimet, con despacho a todo Chile."
+    },
+    "/politica-de-entrega/": {
+      "titulo": "Política de entrega",
+      "descripcion": "Fabricación a pedido en 3 a 5 días hábiles. Entrega en Santiago en 1 día hábil y envío a regiones por empresa de transporte."
+    },
+    "/producto/betonera-130l-electrica/": {
+      "nombre": "Betonera 130L eléctrica",
+      "descripcion": "Betonera eléctrica de 130 litros fabricada por Corvimet en Maipú, para obras menores y trabajos en casa. Despacho a todo Chile. Cotiza por WhatsApp."
+    },
+    "/producto/betonera-130l-xl-electrica/": {
+      "nombre": "Betonera 130L XL eléctrica",
+      "descripcion": "Betonera eléctrica de 130 litros en versión XL, fabricada por Corvimet en Maipú. Entrega en Santiago y envío a regiones. Cotiza por WhatsApp."
+    },
+    "/producto/betonera-150l-bencinera/": {
+      "nombre": "Betonera 150L bencinera",
+      "descripcion": "Betonera de 150 litros con motor a bencina, para obras sin conexión eléctrica. Fabricación nacional de Corvimet con despacho a todo Chile."
+    },
+    "/producto/betonera-150l-electrica/": {
+      "nombre": "Betonera 150L eléctrica",
+      "descripcion": "Betonera eléctrica de 150 litros fabricada en Chile por Corvimet. Fabricación a pedido en 3 a 5 días hábiles y despacho a todo el país."
+    },
+    "/producto/hormigonera-150l-bencinera/": {
+      "nombre": "Hormigonera 150L bencinera",
+      "descripcion": "Hormigonera de 150 litros con motor a bencina, fabricada por Corvimet en Maipú, para trabajar donde no hay electricidad. Cotiza por WhatsApp."
+    },
+    "/producto/hormigonera-150l-electrica/": {
+      "nombre": "Hormigonera 150L eléctrica",
+      "descripcion": "Hormigonera eléctrica de 150 litros fabricada por Corvimet. Entrega en Santiago en 1 día hábil desde su fabricación y envío a regiones."
+    },
+    "/producto/hormigonera-200l-bencinera/": {
+      "nombre": "Hormigonera 200L bencinera",
+      "descripcion": "Hormigonera de 200 litros con motor a bencina para obras medianas. Fabricada en Chile por Corvimet, con despacho a todo el país."
+    },
+    "/producto/hormigonera-200l-electrica/": {
+      "nombre": "Hormigonera 200L eléctrica",
+      "descripcion": "Hormigonera eléctrica de 200 litros para obras medianas, fabricada por Corvimet en Maipú. Cotiza por WhatsApp y recíbela en tu obra."
+    },
+    "/producto/hormigonera-400l-bencinera/": {
+      "nombre": "Hormigonera 400L bencinera",
+      "descripcion": "Hormigonera de 400 litros con motor a bencina, para obras de gran volumen. Fabricación nacional de Corvimet y envío a todo Chile."
+    },
+    "/producto/hormigonera-400l-electrica/": {
+      "nombre": "Hormigonera 400L eléctrica",
+      "descripcion": "Hormigonera eléctrica de 400 litros para producir hormigón en obras grandes. Fabricada por Corvimet en Maipú. Cotiza por WhatsApp."
+    },
+    "/producto/trompo-eco-150l/": {
+      "nombre": "Trompo Eco 150L",
+      "descripcion": "Trompo Eco de 150 litros, la opción económica de Corvimet para mezclar hormigón en obras menores. Fabricación nacional y despacho a todo Chile."
+    },
+    "/producto/cercha-vibradora/": {
+      "nombre": "Cercha vibradora",
+      "descripcion": "Cercha vibradora para nivelar y compactar losas y radieres de hormigón. Fabricada por Corvimet en Maipú, con despacho a todo Chile."
+    },
+    "/producto/mesa-vibradora/": {
+      "nombre": "Mesa vibradora",
+      "descripcion": "Mesa vibradora para fabricar piezas de hormigón como postes y placas. Fabricación nacional de Corvimet. Cotiza por WhatsApp."
+    },
+    "/producto/molde-placa/": {
+      "nombre": "Molde placa",
+      "descripcion": "Molde metálico para fabricar placas de hormigón. Fabricado a pedido por Corvimet en Maipú, con despacho a todo Chile."
+    },
+    "/producto/molde-poste/": {
+      "nombre": "Molde poste",
+      "descripcion": "Molde metálico para fabricar postes de hormigón. Fabricado a pedido por Corvimet en Maipú, en 3 a 5 días hábiles, con envío a todo Chile."
+    },
+    "/producto/placa-compactadora/": {
+      "nombre": "Placa compactadora",
+      "descripcion": "Placa compactadora para compactar suelos, bases y rellenos antes de pavimentar. Fabricada por Corvimet en Chile. Cotiza por WhatsApp."
+    },
+    "/producto/unidad-motriz-bencinera/": {
+      "nombre": "Unidad motriz bencinera",
+      "descripcion": "Unidad motriz con motor a bencina para equipos de hormigón, fabricada por Corvimet en Maipú. Despacho a todo Chile. Cotiza por WhatsApp."
+    },
+    "/producto/unidad-motriz-electrica/": {
+      "nombre": "Unidad motriz eléctrica",
+      "descripcion": "Unidad motriz con motor eléctrico para equipos de hormigón. Fabricación nacional de Corvimet con entrega en Santiago y envío a regiones."
+    }
+  }
+}

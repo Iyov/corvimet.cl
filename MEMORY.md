@@ -21,7 +21,7 @@ Propuesta **aprobada** por Patricio y Giselle el 2026-11-28. Se avanza una tarea
   - [x] Mapa con la dirección real (Cam. Los Talaveras 46, Maipú) y bloque de dirección, teléfono/WhatsApp y horario (L–J 8:30–17:00, V 8:30–15:00) en Contacto
 - [ ] **En curso:** Etapa 2: fichas técnicas, fotos, "Cotizar por WhatsApp", formulario con Turnstile, SEO on-page
   - [x] "Cotizar por WhatsApp" en las 18 fichas (2026-12-06): enlace `wa.me` con producto, precio, cantidad y URL; funciona sin JS (cantidad 1) y `/assets/corvimet-cotizar.js` actualiza la cantidad. Config en `contenido.json` → `cotizar`
-  - [ ] SEO on-page (títulos, descripciones, `Product` JSON-LD, sitemap)
+  - [x] SEO on-page (2026-12-06): `config/seo.json` + `seo_pass()` en `harden.py`: título, descripción, canonical y Open Graph absolutos con `https://corvimet.cl`, JSON-LD (`Product`, `BreadcrumbList`, `LocalBusiness` + `WebSite` en la portada), H1 oculto en la portada, 131 `alt`, `sitemap.xml` (25 URL, en robots.txt) y 301 de `/wp-sitemap.xml`. `/politica-de-entrega/` ya no hereda el `noindex` del carrito. **Pendiente:** pasar la prueba de resultados enriquecidos sobre la URL de prueba; las descripciones son provisionales hasta las fichas del cliente
   - [ ] Fotos actuales a AVIF/WebP con `srcset`
   - [ ] Formulario con Turnstile (falta decidir el envío de correo)
   - [ ] Fichas técnicas y fotos nuevas (**pendiente del cliente**)
@@ -57,6 +57,7 @@ Propuesta **aprobada** por Patricio y Giselle el 2026-11-28. Se avanza una tarea
 ## Decisiones
 | Fecha | Decisión | Motivo |
 |---|---|---|
+| 2026-12-06 | SEO en una pasada final sobre `public/` (`seo_pass`) con URL absolutas del dominio final; disponibilidad `InStock` (Google no admite `MadeToOrder`); sin `valueAddedTaxIncluded` hasta confirmar con el cliente si los precios incluyen IVA | El paso de dominio → raíz relativa no toca lo generado al final; no declarar datos sin confirmar |
 | 2026-12-06 | "Cotizar por WhatsApp" como enlace `wa.me` estático (sin JS obligatorio, sin cambio de CSP); el mensaje lleva la URL con el dominio final `corvimet.cl` y se guarda codificado en `data-mensaje` para que el paso de dominio → raíz relativa no lo altere | Funciona en cualquier navegador y no amplía la CSP |
 | 2026-11-28 | Ruleset "Proteger main" (id 28297894): sin force push ni borrado, PR obligatorio con 0 aprobaciones y check `verify` requerido; bypass para Admin | Workers Builds despliega desde `main`; el merge automático solo si `verify` pasa |
 | 2026-11-28 | Datos del cliente: correo oficial `corvimet.trompos@gmail.com`, WhatsApp `+56 9 4105 8461`; previews sin login (Access desactivado) | Pedido del cliente vía el usuario |
@@ -80,6 +81,7 @@ Propuesta **aprobada** por Patricio y Giselle el 2026-11-28. Se avanza una tarea
 - Los enlaces del menú vienen con dominio absoluto (`https://corvimet.cl/store`): `corregir_enlace()` compara sin dominio.
 - `_redirects` y `_headers` viven en `config/` y `harden.py` los copia a `public/`.
 - El mirror guardó `font.woff2?5.11.0` como `font_<hash>.woff2`; `harden.py` también lo publica con el nombre original.
+- La corrección de tildes (`palabras`) también se aplica al JSON-LD y cambia URL (`…-eléctrica/`); por eso las migas toman la URL de la ruta.
 - Durante el mirror quedaron URLs `https:/_ext/...` (con una sola barra); `strip_domain()` las normaliza.
 - Git Bash convierte `/ruta` en `C:/Program Files/Git/ruta` al pasarla a Node: usar `MSYS_NO_PATHCONV=1`.
 - La extensión Claude in Chrome no llega a servidores en localhost en este equipo; para verificar se usa `check-browser.mjs` (CDP).

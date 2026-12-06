@@ -398,10 +398,175 @@ def write_config_files():
         f.write(sec)
 
 
+with open(os.path.join(CONFIG, "seo.json"), encoding="utf-8") as _f:
+    SEO = json.load(_f)
+
+
+def absoluta(u: str) -> str:
+    """URL absoluta con el dominio final (canonical, Open Graph, JSON-LD y sitemap)."""
+    if re.match(r"^https?://", u):
+        return u
+    return SEO["base"] + "/" + u.lstrip("/")
+
+
+def poner_meta(soup, attr: str, clave: str, valor: str):
+    for m in soup.head.find_all("meta", attrs={attr: clave}):
+        m.decompose()
+    soup.head.append(soup.new_tag("meta", attrs={attr: clave, "content": valor}))
+
+
+def textos_alt(soup, url: str):
+    """Texto alternativo para las fotos de producto, categorías y logo (hoy todas con alt vacío)."""
+    propio = SEO["paginas"].get(url, {}).get("nombre")
+    for img in soup.find_all("img"):
+        if img.get("alt"):
+            continue
+        a = img.find_parent("a")
+        destino = re.sub(r"^https?://[^/]+", "", a.get("href", "")) if a else ""
+        alt = SEO["paginas"].get(destino, {}).get("nombre") or SEO["categorias_alt"].get(destino)
+        if not alt and propio and img.find_parent(class_="woocommerce-product-gallery"):
+            alt = propio
+        if not alt and "LOGO-CORVIMET" in (img.get("src") or ""):
+            alt = "Corvimet"
+        if alt:
+            img["alt"] = alt; stats["alt"] = stats.get("alt", 0) + 1
+
+
+def migas(ld_previo, url: str, nombre: str | None):
+    """BreadcrumbList de WooCommerce en el formato de Google: 'Inicio' y URL absolutas."""
+    for nodo in ld_previo:
+        if nodo.get("@type") == "BreadcrumbList":
+            items = []
+            lista = nodo.get("itemListElement", [])
+            for i, el in enumerate(lista, 1):
+                item = el.get("item", {})
+                nom = item.get("name") or el.get("name") or ""
+                if i == 1 and nom.lower() == "home":
+                    nom = "Inicio"
+                nom = re.sub(r"^Page (\d+)$", r"Página \1", nom)
+                destino = item.get("@id") if isinstance(item, dict) else item
+                if i == len(lista) and i > 1:
+                    # Página actual: la URL viene de la ruta (la corrección de tildes también toca el JSON-LD)
+                    destino, nom = url, nombre or nom
+                items.append({"@type": "ListItem", "position": i, "name": nom,
+                              "item": absoluta(destino or "/")})
+            return {"@type": "BreadcrumbList", "itemListElement": items}
+    return None
+
+
+def producto_ld(soup, ld_previo, url: str, cfg: dict):
+    woo = next((n for n in ld_previo if n.get("@type") == "Product"), {})
+    oferta = (woo.get("offers") or [{}])[0]
+    precio = oferta.get("price") or (oferta.get("priceSpecification") or {}).get("price")
+    imagenes = [absoluta(a["href"]) for a in soup.select(".woocommerce-product-gallery__image a[href]")]
+    if not imagenes and woo.get("image"):
+        imagenes = [absoluta(woo["image"])]
+    nodo = {
+        "@type": "Product", "@id": absoluta(url) + "#producto", "name": cfg["nombre"],
+        "description": cfg["descripcion"], "image": imagenes, "url": absoluta(url),
+        "brand": {"@type": "Brand", "name": "Corvimet"},
+    }
+    if woo.get("sku"):
+        nodo["sku"] = str(woo["sku"])
+    if precio:
+        # Los productos se fabrican a pedido y siempre se pueden comprar; Google no admite MadeToOrder.
+        nodo["offers"] = {
+            "@type": "Offer", "url": absoluta(url), "price": int(float(precio)), "priceCurrency": "CLP",
+            "availability": "https://schema.org/InStock", "itemCondition": "https://schema.org/NewCondition",
+            "seller": {"@type": "Organization", "name": "Corvimet", "url": absoluta("/")},
+        }
+    return nodo, (imagenes[0] if imagenes else None)
+
+
+def aplicar_seo(soup, url: str, cfg: dict):
+    es_producto = url.startswith("/producto/")
+    titulo = cfg.get("titulo") or cfg["nombre"]
+    completo = titulo if url == "/" else titulo + SEO["sufijo"]
+    soup.title.string = completo
+    poner_meta(soup, "name", "description", cfg["descripcion"])
+    poner_meta(soup, "name", "robots", "max-image-preview:large")  # indexable (quita noindex heredado)
+    canon = soup.head.find("link", rel="canonical")
+    if not canon:
+        canon = soup.new_tag("link", rel="canonical"); soup.head.append(canon)
+    canon["href"] = absoluta(url)
+
+    ld_previo = []
+    for sc in soup.find_all("script", type="application/ld+json"):
+        try:
+            dato = json.loads(sc.string or "{}")
+            ld_previo += dato.get("@graph", [dato])
+        except ValueError:
+            pass
+        sc.decompose()
+    grafo, imagen = [], None
+    if es_producto:
+        nodo, imagen = producto_ld(soup, ld_previo, url, cfg)
+        grafo.append(nodo)
+    if url == "/":
+        negocio = dict(SEO["negocio"], **{"@id": absoluta("/") + "#negocio", "url": absoluta("/"),
+                                          "logo": absoluta(SEO["imagen"]), "image": absoluta(SEO["imagen"])})
+        grafo += [negocio, {"@type": "WebSite", "@id": absoluta("/") + "#sitio", "url": absoluta("/"),
+                            "name": "Corvimet", "inLanguage": "es-CL", "publisher": {"@id": negocio["@id"]}}]
+        cont = soup.select_one('[data-elementor-type="wp-page"]')
+        if cont and not soup.find("h1"):
+            h1 = soup.new_tag("h1", attrs={"class": "screen-reader-text"})
+            h1.string = SEO["h1_portada"]
+            cont.insert(0, h1)
+    bc = migas(ld_previo, url, cfg.get("nombre"))
+    if bc:
+        grafo.append(bc)
+    if grafo:
+        sc = soup.new_tag("script", type="application/ld+json")
+        sc.string = json.dumps({"@context": "https://schema.org", "@graph": grafo},
+                               ensure_ascii=False).replace("</", "<\\/")
+        soup.head.append(sc)
+
+    for m in soup.head.find_all("meta", attrs={"property": re.compile(r"^(og|article|product):")}):
+        m.decompose()
+    for m in soup.head.find_all("meta", attrs={"name": re.compile(r"^twitter:")}):
+        m.decompose()
+    for prop, val in (("og:locale", "es_CL"), ("og:site_name", "Corvimet"),
+                      ("og:type", "product" if es_producto else "website"), ("og:title", completo),
+                      ("og:description", cfg["descripcion"]), ("og:url", absoluta(url)),
+                      ("og:image", imagen or absoluta(SEO["imagen"]))):
+        soup.head.append(soup.new_tag("meta", attrs={"property": prop, "content": val}))
+    poner_meta(soup, "name", "twitter:card", "summary_large_image")
+    stats["seo"] = stats.get("seo", 0) + 1
+
+
+def seo_pass():
+    """Etapa 2: SEO on-page sobre el HTML final de public/ (config/seo.json) y sitemap.xml."""
+    publicadas = []
+    for dp, _, files in os.walk(OUT):
+        if "index.html" not in files:
+            continue
+        rel = os.path.relpath(dp, OUT).replace(os.sep, "/")
+        url = "/" if rel == "." else f"/{rel}/"
+        path = os.path.join(dp, "index.html")
+        with open(path, encoding="utf-8") as f:
+            soup = BeautifulSoup(f.read(), "html.parser")
+        textos_alt(soup, url)
+        cfg = SEO["paginas"].get(url)
+        if cfg:
+            aplicar_seo(soup, url, cfg)
+            publicadas.append(url)
+        with open(path, "w", encoding="utf-8", newline="\n") as f:
+            f.write(str(soup))
+    faltan = set(SEO["paginas"]) - set(publicadas)
+    if faltan:
+        sys.exit(f"config/seo.json: páginas que no existen en public/: {sorted(faltan)}")
+    orden = list(SEO["paginas"])
+    filas = "".join(f"  <url><loc>{absoluta(u)}</loc></url>\n" for u in sorted(publicadas, key=orden.index))
+    with open(os.path.join(OUT, "sitemap.xml"), "w", encoding="utf-8", newline="\n") as f:
+        f.write('<?xml version="1.0" encoding="UTF-8"?>\n'
+                '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + filas + "</urlset>\n")
+
+
 if __name__ == "__main__":
     copy_tree()
     crear_paginas()
     write_config_files()
+    seo_pass()
     print(f"public/ generado: {stats['pages']} páginas, {stats['scripts']} scripts y "
           f"{stats['styles']} estilos externalizados, {stats['removed']} elementos eliminados, "
-          f"{stats['textos']} textos corregidos")
+          f"{stats['textos']} textos corregidos, {stats.get('seo', 0)} páginas con SEO, {stats.get('alt', 0)} textos alternativos")
