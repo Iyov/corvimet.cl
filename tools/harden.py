@@ -562,11 +562,103 @@ def seo_pass():
                 '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + filas + "</urlset>\n")
 
 
+CACHE_IMG = os.path.join(REPO, ".cache", "imagenes")
+# Referencia a una foto de uploads en HTML, CSS o JSON escapado (\/wp-content\/uploads\/...)
+REF_IMG = re.compile(r"((?:\\?/)wp-content(?:\\?/)uploads(?:\\?/)[^\"'\s(),]+?)\.(jpe?g|png)(?=[\"'\s(),?#]|&quot;|$)",
+                     re.I)
+LADO_MAX_FONDO = 1920   # fotos sin srcset (fondos de CSS, zoom y galería): lado mayor
+CALIDAD_WEBP = 80
+
+
+def a_webp(origen: str, lado_max: int | None) -> str | None:
+    """Convierte a WebP con caché por contenido. Devuelve la ruta en caché o None si no conviene."""
+    from PIL import Image  # solo para el build; verify.py y CI no lo necesitan
+    with open(origen, "rb") as f:
+        datos = f.read()
+    clave = h(datos + f"|{lado_max}|{CALIDAD_WEBP}|1".encode())
+    destino = os.path.join(CACHE_IMG, clave + ".webp")
+    if not os.path.exists(destino):
+        os.makedirs(CACHE_IMG, exist_ok=True)
+        try:
+            im = Image.open(origen); im.load()
+        except (OSError, SyntaxError):
+            return None  # archivo dañado en el origen: se deja tal cual
+        with im:
+            if im.mode not in ("RGB", "RGBA"):
+                im = im.convert("RGBA" if "transparency" in im.info or im.mode in ("LA", "P") else "RGB")
+            if lado_max and max(im.size) > lado_max:
+                im.thumbnail((lado_max, lado_max), Image.LANCZOS)
+            im.save(destino + ".tmp", "WEBP", quality=CALIDAD_WEBP, method=6)
+        os.replace(destino + ".tmp", destino)
+    return destino if os.path.getsize(destino) < len(datos) else None
+
+
+def optimizar_imagenes():
+    """Etapa 2: fotos de uploads referenciadas → WebP y referencias reescritas en HTML y CSS.
+
+    Los originales se siguen publicando (URL ya indexadas). og:image queda en JPG/PNG por
+    compatibilidad con las vistas previas de redes y mensajería.
+    """
+    textos = []
+    for dp, _, files in os.walk(OUT):
+        for fn in files:
+            if fn.endswith((".html", ".css")):
+                textos.append(os.path.join(dp, fn))
+    refs, en_srcset = set(), set()
+    for p in textos:
+        with open(p, encoding="utf-8", errors="replace") as f:
+            t = f.read()
+        for m in REF_IMG.finditer(t):
+            refs.add((m.group(1).replace("\\/", "/"), m.group(2)))
+        for ss in re.findall(r'srcset="([^"]*)"', t):
+            en_srcset.update(s.strip().split(" ")[0] for s in ss.split(","))
+    nuevos = {}
+    for base, ext in sorted(refs):
+        if os.path.basename(base).startswith(("cropped-fav", "fav")):
+            continue  # iconos: Safari no admite favicons WebP
+        origen = os.path.join(OUT, base.lstrip("/") + "." + ext)
+        if not os.path.isfile(origen):
+            continue
+        url_orig = f"{base}.{ext}"
+        cache = a_webp(origen, None if url_orig in en_srcset else LADO_MAX_FONDO)
+        if not cache:
+            continue
+        webp = f"{base}.webp" if not os.path.exists(os.path.join(OUT, base.lstrip("/") + ".webp")) \
+            else f"{base}-{ext}.webp"
+        shutil.copy2(cache, os.path.join(OUT, webp.lstrip("/")))
+        nuevos[(base, ext.lower())] = webp
+        stats["webp"] = stats.get("webp", 0) + 1
+        stats["bytes_antes"] = stats.get("bytes_antes", 0) + os.path.getsize(origen)
+        stats["bytes_despues"] = stats.get("bytes_despues", 0) + os.path.getsize(cache)
+
+    def cambiar(m):
+        base = m.group(1).replace("\\/", "/")
+        webp = nuevos.get((base, m.group(2).lower()))
+        if not webp:
+            return m.group(0)
+        return webp.replace("/", "\\/") if "\\/" in m.group(1) else webp
+
+    og = re.compile(r'<meta content="[^"]*"\s+property="og:image"\s*/?>')
+    for p in textos:
+        with open(p, encoding="utf-8", errors="replace") as f:
+            t = f.read()
+        guardados = og.findall(t)
+        nuevo = REF_IMG.sub(cambiar, t)
+        for viejo, actual in zip(guardados, og.findall(nuevo)):
+            nuevo = nuevo.replace(actual, viejo, 1)
+        if nuevo != t:
+            with open(p, "w", encoding="utf-8", newline="\n") as f:
+                f.write(nuevo)
+
+
 if __name__ == "__main__":
     copy_tree()
     crear_paginas()
     write_config_files()
     seo_pass()
+    optimizar_imagenes()
     print(f"public/ generado: {stats['pages']} páginas, {stats['scripts']} scripts y "
           f"{stats['styles']} estilos externalizados, {stats['removed']} elementos eliminados, "
-          f"{stats['textos']} textos corregidos, {stats.get('seo', 0)} páginas con SEO, {stats.get('alt', 0)} textos alternativos")
+          f"{stats['textos']} textos corregidos, {stats.get('seo', 0)} páginas con SEO, {stats.get('alt', 0)} textos alternativos, "
+          f"{stats.get('webp', 0)} fotos a WebP (de {stats.get('bytes_antes', 0) / 1048576:.1f} a "
+          f"{stats.get('bytes_despues', 0) / 1048576:.1f} MB)")

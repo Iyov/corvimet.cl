@@ -34,3 +34,6 @@ entregables/
 cloudflare-*.txt
 *credenciales*
 *.pass
+
+# Caché de imágenes convertidas por harden.py
+.cache/
