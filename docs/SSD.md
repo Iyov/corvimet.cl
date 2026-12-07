@@ -114,9 +114,9 @@ Detalle en [01-documentacion-sitio.md](01-documentacion-sitio.md).
 ### 4.4 Seguridad (RS)
 | ID | Requisito |
 |---|---|
-| RS-01 | CSP estricta: `script-src 'self'` (más los hosts de Google de RM-06), **sin** `'unsafe-inline'` ni `'unsafe-eval'` en scripts |
+| RS-01 | CSP estricta: `script-src 'self'` (más `https://challenges.cloudflare.com` para Turnstile y los hosts de Google de RM-06), **sin** `'unsafe-inline'` ni `'unsafe-eval'` en scripts |
 | RS-02 | Ningún `<script>`, `<style>` ni handler `on*` en línea en HTML servido |
-| RS-03 | Sin subrecursos de terceros, salvo Google Maps (iframe), las etiquetas de Google (RM-06) y la redirección a Flow |
+| RS-03 | Sin subrecursos de terceros, salvo Google Maps (iframe), Turnstile (script e iframe, solo en la portada y solo cuando el formulario se acerca a la pantalla), las etiquetas de Google (RM-06) y la redirección a Flow |
 | RS-04 | HSTS de 2 años con `includeSubDomains` y `preload` |
 | RS-05 | COOP `same-origin`, CORP `same-origin`, `Origin-Agent-Cluster`, `frame-ancestors 'none'` |
 | RS-06 | Permissions-Policy restrictiva |
@@ -191,7 +191,7 @@ Detalle en [01-documentacion-sitio.md](01-documentacion-sitio.md).
 | Crawler | `tools/mirror.py` | Fase 0: descarga el sitio original a `site/` |
 | Endurecedor | `tools/harden.py` | Fase 0: genera `public/` (extrae JS y CSS en línea, quita WordPress) |
 | Configuración pública | `config/` | `_headers`, `robots.txt`, `security.txt` |
-| Worker | `src/` (etapas 4 y 5) | Rutas, HTMLRewriter, API, Flow, Access |
+| Worker | `src/` (desde la etapa 2: `/api/contact`; etapas 4 y 5: el resto) | Rutas, HTMLRewriter, API, Flow, Access |
 | Esquema de BD | `migrations/` (etapa 4) | Migraciones SQL de D1 versionadas |
 | Mantenedor (UI) | `admin/` (etapa 4) | SPA liviana servida como assets bajo `/admin`, sin scripts en línea |
 | Verificación | `tools/verify.py`, `tools/check-browser.mjs`, `test/` | Estática, navegador (Canary) y pruebas del Worker (Vitest con `@cloudflare/vitest-pool-workers`) |
@@ -244,7 +244,8 @@ rama feature ──PR──► GitHub Actions (verify + tests) ──merge──
 | `FLOW_API_KEY`, `FLOW_SECRET_KEY` | Secret | `wrangler secret put` (o el panel), **ingresados por el titular de Flow**. Distintos en preview (sandbox) y producción |
 | `FLOW_API_BASE` | Variable | `https://sandbox.flow.cl/api` (local y preview) o `https://www.flow.cl/api` (producción) |
 | `ACCESS_TEAM_DOMAIN`, `ACCESS_AUD` | Variable | Datos de la aplicación de Access, para validar el JWT |
-| `TURNSTILE_SECRET` | Secret | Panel de Turnstile |
+| `TURNSTILE_SECRET` | Secret | Panel de Turnstile. Producción: `wrangler secret put`; previews: `wrangler preview base-config secret put` (no heredan los de producción) |
+| `EMAIL_MODE`, `CONTACT_FROM` | Variable | `"simulado"` hasta habilitar Email Service para `corvimet.cl`; remitente `no-responder@corvimet.cl` |
 | `NOTIFY_EMAIL` | Variable | Correo que recibe los avisos de pedido |
 
 Nada de esto va al repo (RS-10). `.dev.vars` (local) está en `.gitignore`.
@@ -308,7 +309,7 @@ CREATE TABLE settings (k TEXT PRIMARY KEY, v TEXT);   -- despacho, correo de avi
 | `/api/checkout` | POST | Datos del comprador más el carrito → crea el pedido y `payment/create` → `{redirect}` | Pública, rate limit, Turnstile |
 | `/api/flow/confirm` | POST | `token` desde Flow → `payment/getStatus` → actualiza el pedido | Solo Flow (se valida consultando a Flow) |
 | `/pedido/resultado` | GET o POST | Retorno del comprador desde Flow; muestra el estado consultado en el servidor | Pública |
-| `/api/contact` | POST | Formulario de contacto | Turnstile y rate limit |
+| `/api/contact` | POST | Formulario de contacto (`application/x-www-form-urlencoded` o `multipart/form-data`, máx. 16 KB) → aviso a `NOTIFY_EMAIL` y confirmación al remitente | `Origin` del mismo sitio, rate limit (5/min por IP), campo trampa, Turnstile |
 | `/sitemap.xml` | GET | Generado desde D1 | Pública |
 | `/admin/*` | GET | UI del mantenedor | Cloudflare Access |
 | `/api/admin/products`, `/api/admin/products/:id` | GET, POST, PATCH | CRUD de productos y precios (con auditoría) | Access + JWT + `Origin` |
@@ -353,7 +354,7 @@ Comprador            Worker                         D1            Flow
 ### 10.1 Cabeceras (`config/_headers`)
 | Cabecera | Valor actual | Amenaza mitigada |
 |---|---|---|
-| Content-Security-Policy | `default-src 'none'; script-src 'self'; style-src-elem 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; connect-src 'self'; frame-src maps.google.com www.google.com; form-action 'self'; base-uri 'none'; object-src 'none'; frame-ancestors 'none'; upgrade-insecure-requests` | XSS, inyección, exfiltración, clickjacking |
+| Content-Security-Policy | `default-src 'none'; script-src 'self' https://challenges.cloudflare.com; style-src-elem 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; connect-src 'self'; frame-src maps.google.com www.google.com https://challenges.cloudflare.com; form-action 'self'; base-uri 'none'; object-src 'none'; frame-ancestors 'none'; upgrade-insecure-requests` | XSS, inyección, exfiltración, clickjacking |
 | Strict-Transport-Security | `max-age=63072000; includeSubDomains; preload` | Downgrade y SSL stripping |
 | X-Content-Type-Options | `nosniff` | MIME sniffing |
 | X-Frame-Options | `DENY` | Clickjacking (navegadores antiguos) |
@@ -365,8 +366,9 @@ Comprador            Worker                         D1            Flow
 
 **Cambios previstos:**
 - **Etapa 5:** `form-action 'self' https://www.flow.cl` (Chrome aplica `form-action` a las redirecciones posteriores a un POST; en preview, `https://sandbox.flow.cl`).
-- **Publicación:** se agregan los hosts oficiales de Google para GA4 y Ads ([03 §2.2](03-google-correo-migracion.md)) y, si se usa en el formulario, `https://challenges.cloudflare.com` para Turnstile.
-- **Respuestas del Worker:** las cabeceras de `_headers` **no** se aplican a lo que genera el código del Worker. El Worker agrega las mismas cabeceras a sus respuestas con un middleware común.
+- **Etapa 2 (hecho, 2026-12-06):** `https://challenges.cloudflare.com` en `script-src` y `frame-src` para Turnstile en el formulario de contacto. Son los dos únicos valores que exige la [documentación de Turnstile](https://developers.cloudflare.com/turnstile/reference/content-security-policy/); el script se inyecta desde `/assets/corvimet-contacto.js` solo cuando el formulario se acerca a la pantalla.
+- **Publicación:** se agregan los hosts oficiales de Google para GA4 y Ads ([03 §2.2](03-google-correo-migracion.md)).
+- **Respuestas del Worker:** las cabeceras de `_headers` **no** se aplican a lo que genera el código del Worker. El Worker agrega sus cabeceras con un middleware común (`src/cabeceras.ts`): para la API, CSP `default-src 'none'`, HSTS, `nosniff`, COOP, CORP, `X-Robots-Tag: noindex` y `Cache-Control: no-store`.
 
 Límites de `_headers`: 100 reglas y 2.000 caracteres por línea (`verify.py` los comprueba).
 
@@ -380,6 +382,7 @@ Límites de `_headers`: 100 reglas y 2.000 caracteres por línea (`verify.py` lo
 - Los datos de tarjeta **nunca** pasan por Corvimet; los procesa Flow.
 - El precio y el total se recalculan siempre en el servidor (RT-04).
 - Rate limiting (binding de Rate Limiting o reglas WAF) en checkout, contacto y confirmación.
+- Formulario de contacto: el correo de confirmación va a una dirección no verificada, así que **no repite** nada de lo escrito por el remitente (ni nombre ni mensaje); así el formulario no sirve para enviar texto arbitrario a terceros desde `@corvimet.cl`. Correos solo en texto plano; el nombre se limpia de saltos de línea antes de ir al asunto. Los logs registran eventos, sin datos personales.
 - Datos personales: solo los necesarios para despacho y boleta (Ley 19.628 y Ley 21.719). Retención propuesta de 5 años para pedidos (respaldo tributario), configurable.
 - Respaldos: D1 Time Travel y export periódico a R2.
 - Fotos: tipo (JPEG, PNG o WebP) y tamaño validados; servidas desde R2 con `Content-Type` correcto y `nosniff`.
@@ -395,7 +398,7 @@ Requisitos RM-01 a RM-08 (§4.5). Procedimiento, runbook de 10 pasos y CSP de Go
 |---|---|---|
 | Estática | `tools/verify.py` | Sin scripts en línea, sin terceros no permitidos, referencias locales y límites de `_headers` |
 | Navegador | `tools/check-browser.mjs` (Chrome Canary, escritorio y `MOBILE=1`) | 0 violaciones de CSP, 0 errores JS, 0 respuestas 4xx inesperadas, capturas |
-| Worker | Vitest + `@cloudflare/vitest-pool-workers` | Precio vigente (bordes de fecha y zona horaria), firma Flow, idempotencia, validación de RUT, validación del JWT de Access |
+| Worker | Vitest + `@cloudflare/vitest-plugin` (antes `vitest-pool-workers`, renombrado) | Formulario de contacto (etapa 2); precio vigente (bordes de fecha y zona horaria), firma Flow, idempotencia, validación de RUT, validación del JWT de Access |
 | Integración | Flow sandbox | Compra completa: pagada, rechazada y confirmación duplicada |
 | Externa | securityheaders.com, Mozilla Observatory, Lighthouse | A+ en cabeceras; Core Web Vitals en verde |
 | SEO | Search Console | Sin aumento de 404 ni caída de impresiones respecto de la línea base |
@@ -406,7 +409,7 @@ Requisitos RM-01 a RM-08 (§4.5). Procedimiento, runbook de 10 pasos y CSP de Go
 | Función | Estado en la copia | Se resuelve en |
 |---|---|---|
 | Carrito y checkout | Se ve la interfaz, pero no procesa | Etapa 5 (§9.1) |
-| Formularios WPForms | El POST no se procesa | Etapa 2 (`/api/contact`) |
+| Formulario de contacto (Elementor Pro) | Reemplazado en la etapa 2 por uno propio que envía a `/api/contact`; el correo queda en modo simulado hasta habilitar Email Service | Etapa 2 (hecho) y publicación (correo real) |
 | Mi cuenta | Sin backend | Se elimina (fuera de alcance) |
 | Búsqueda | Sin backend | Etapa 3 (búsqueda en el cliente sobre un índice JSON desde D1) |
 

@@ -156,5 +156,10 @@
     "whatsapp": "56941058461",
     "texto": "Cotizar por WhatsApp",
     "mensaje": "Hola, quiero cotizar:\nProducto: {producto}\nPrecio: {precio} c/u\nCantidad: {cantidad}\n{url}"
+  },
+  "_contacto": "Etapa 2: el formulario de Elementor Pro de la portada se reemplaza por uno propio que envía a /api/contact (Worker, src/contacto.ts) con Turnstile. /assets/corvimet-contacto.js carga Turnstile solo cuando el formulario se acerca a la pantalla. sitekey: clave de prueba pública de Cloudflare (siempre valida) hasta crear el widget real con los hostnames corvimet.cl y prueba.corvimet.workers.dev.",
+  "contacto": {
+    "selector": "form.elementor-form[name='New Form']",
+    "sitekey": "1x00000000000000000000AA"
   }
 }

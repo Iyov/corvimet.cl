@@ -1,16 +1,43 @@
 {
   "$schema": "./node_modules/wrangler/config-schema.json",
   "name": "prueba",
+  "main": "src/index.ts",
   "compatibility_date": "2026-11-18",
-  // Sitio 100 % estático: sin script de Worker; _headers aplica a todas las respuestas
+  // Sitio estático en public/ (_headers aplica a esas respuestas). El Worker solo atiende /api/*
+  // y agrega sus propias cabeceras de seguridad (src/cabeceras.ts): _headers no se aplica a lo que genera.
   "assets": {
     "directory": "./public/",
+    "binding": "ASSETS",
     "not_found_handling": "404-page",
-    "html_handling": "auto-trailing-slash"
+    "html_handling": "auto-trailing-slash",
+    "run_worker_first": ["/api/*"]
   },
   "workers_dev": true,
-  // Previews por rama y PR (Workers Builds: `npx wrangler preview`). Exige este bloque, aunque esté vacío.
-  // Direcciones: <rama>-prueba.corvimet.workers.dev (Access); la principal prueba.corvimet.workers.dev es pública con noindex.
+  "observability": { "enabled": true },
+  // Formulario de contacto (etapa 2). EMAIL_MODE: "simulado" hasta que corvimet.cl esté en Cloudflare DNS
+  // y Email Service tenga el dominio; entonces "real" y un binding send_email llamado EMAIL.
+  // Secreto: TURNSTILE_SECRET (wrangler secret put / wrangler preview base-config secret put).
+  "vars": {
+    "EMAIL_MODE": "simulado",
+    "NOTIFY_EMAIL": "corvimet.trompos@gmail.com",
+    "CONTACT_FROM": "no-responder@corvimet.cl"
+  },
+  // Límite de envíos por IP (binding de Rate Limiting; period solo admite 10 o 60 segundos)
+  "ratelimits": [
+    { "name": "CONTACT_LIMITER", "namespace_id": "1001", "simple": { "limit": 5, "period": 60 } }
+  ],
+  // Previews por rama y PR (Workers Builds: `npx wrangler preview`). No heredan vars ni bindings:
+  // se repiten aquí, con un namespace de rate limit propio.
+  // Direcciones: <rama>-prueba.corvimet.workers.dev; la principal prueba.corvimet.workers.dev es pública con noindex.
   "preview_urls": true,
-  "previews": {}
+  "previews": {
+    "vars": {
+      "EMAIL_MODE": "simulado",
+      "NOTIFY_EMAIL": "corvimet.trompos@gmail.com",
+      "CONTACT_FROM": "no-responder@corvimet.cl"
+    },
+    "ratelimits": [
+      { "name": "CONTACT_LIMITER", "namespace_id": "1002", "simple": { "limit": 5, "period": 60 } }
+    ]
+  }
 }
