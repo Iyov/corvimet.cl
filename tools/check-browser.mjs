@@ -15,15 +15,25 @@ const profile = mkdtempSync(join(tmpdir(), "cvm-chrome-"));
 const proc = spawn(CHROME, ["--headless=new", `--remote-debugging-port=${port}`,
   `--user-data-dir=${profile}`, "--no-first-run", "--window-size=1366,900", "about:blank"],
   { stdio: "ignore" });
+proc.on("error", (e) => {
+  console.error(`No se pudo iniciar Chrome (${CHROME}): ${e.message}. Usa CHROME_PATH para indicar otra ruta.`);
+  process.exit(2);
+});
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
+// Espera a que Chrome abra el puerto de depuración (hasta 60 s: en CI a veces tarda más de 10 s).
 let wsUrl;
-for (let i = 0; i < 50 && !wsUrl; i++) {
+for (let i = 0; i < 300 && !wsUrl; i++) {
   try {
     const list = await (await fetch(`http://127.0.0.1:${port}/json/list`)).json();
     wsUrl = list.find((t) => t.type === "page")?.webSocketDebuggerUrl;
   } catch { /* esperando */ }
   if (!wsUrl) await sleep(200);
+}
+if (!wsUrl) {
+  console.error(`Chrome no abrió el puerto de depuración ${port} en 60 s (${CHROME}).`);
+  proc.kill();
+  process.exit(2);
 }
 const ws = new WebSocket(wsUrl);
 await new Promise((r) => ws.addEventListener("open", r));
