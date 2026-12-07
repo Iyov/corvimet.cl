@@ -2,14 +2,15 @@
 
 Registro de decisiones, estado y aprendizajes. Las entradas nuevas van arriba.
 
-## Estado actual (2026-11-28)
-- Etapa 1 terminada y publicada en https://prueba.corvimet.workers.dev (PR #5 a #10). Siguiente: etapa 2, a la espera de datos técnicos y fotos de los 18 productos.
+## Estado actual (2026-12-07)
+- Etapa 1 terminada (PR #5 a #10). Etapa 2 publicada en https://prueba.corvimet.workers.dev salvo lo que depende del cliente (PR #12 a #17): cotizar por WhatsApp, SEO on-page, WebP y formulario simulado. Informe N.º 3 y planilla de fichas técnicas listos para enviar; a la espera de las fichas, IVA, unidades motrices, accesos NIC Chile/cPanelHost y aprobación de Workers Paid.
 - `main` protegida con un ruleset (PR obligatorio y check `verify`); cada PR se aprueba en cuanto pasan los checks.
 
 ## Plan de trabajo (desde 2026-11-28)
 Propuesta **aprobada** por Patricio y Giselle el 2026-11-28. Se avanza una tarea a la vez y se informa al cliente al cerrar cada una (informes en `entregables/`, DOCX + PDF de una página, simples).
 - [x] Informe de avance N.º 1 (`entregables/Corvimet.cl-Informe-Avance-01-FB`)
 - [x] Informe de avance N.º 2: etapa 1 terminada, con antes y después (`entregables/Corvimet.cl-Informe-Avance-02-FB`; actualizado con los plazos de entrega)
+- [x] Informe de avance N.º 3: etapa 2 en curso, con el pedido al cliente (`entregables/Corvimet.cl-Informe-Avance-03-FB`) y la planilla `entregables/Corvimet.cl-Fichas-Tecnicas-FB.xlsx` (2026-12-07)
 - [x] Cuenta de Cloudflare a nombre de Corvimet creada el 2026-11-28 (D14; correo del negocio fuera del repo); `wrangler login` hecho
 - [x] Subdominio `corvimet.workers.dev`; worker renombrado a `prueba` → `https://prueba.corvimet.workers.dev` (pública, con noindex); Zero Trust Free (equipo `plain-brook-8d73`); Access del worker **desactivado** a pedido del usuario: principal y previews (`<rama>-prueba.corvimet.workers.dev`) públicas con noindex; Workers Builds conectado a `Iyov/corvimet.cl` (`main`, sin build, `npx wrangler deploy`, previews activadas; app de GitHub instalada solo en este repo)
 - [ ] **En la publicación:** proteger `/admin*` con su propia app de Access; evaluar renombrar el worker (hoy `prueba`) antes de asignarle corvimet.cl
@@ -23,7 +24,7 @@ Propuesta **aprobada** por Patricio y Giselle el 2026-11-28. Se avanza una tarea
   - [x] "Cotizar por WhatsApp" en las 18 fichas (2026-12-06): enlace `wa.me` con producto, precio, cantidad y URL; funciona sin JS (cantidad 1) y `/assets/corvimet-cotizar.js` actualiza la cantidad. Config en `contenido.json` → `cotizar`
   - [x] SEO on-page (2026-12-06): `config/seo.json` + `seo_pass()` en `harden.py`: título, descripción, canonical y Open Graph absolutos con `https://corvimet.cl`, JSON-LD (`Product`, `BreadcrumbList`, `LocalBusiness` + `WebSite` en la portada), H1 oculto en la portada, 131 `alt`, `sitemap.xml` (25 URL, en robots.txt) y 301 de `/wp-sitemap.xml`. `/politica-de-entrega/` ya no hereda el `noindex` del carrito. **Pendiente:** pasar la prueba de resultados enriquecidos sobre la URL de prueba; las descripciones son provisionales hasta las fichas del cliente
   - [x] Fotos a WebP (2026-12-06): `optimizar_imagenes()` en `harden.py` (Pillow, calidad 80, caché en `.cache/imagenes/`). 206 fotos: 18,5 → 5,7 MB. Las que están en `srcset` mantienen su tamaño; fondos, zoom y galería a 1920 px como máximo. Imágenes de la portada: 3,4 → 0,6 MB; fichas: 0,26–0,64 → 0,07–0,22 MB
-  - [x] Formulario con Turnstile, envío **simulado** (2026-12-06): Worker `src/` con `/api/contact` (Origin, 16 KB, rate limit 5/min por IP, campo trampa, Turnstile, aviso + confirmación). `EMAIL_MODE: "simulado"`; el sitio avisa que es de prueba. Turnstile con claves de prueba públicas. 23 pruebas con `@cloudflare/vitest-plugin`
+  - [x] Formulario con Turnstile, envío **simulado** (2026-12-06): Worker `src/` con `/api/contact` (Origin, 16 KB, rate limit 5/min por IP, campo trampa, Turnstile, aviso + confirmación). `EMAIL_MODE: "simulado"`; el sitio avisa que es de prueba. Turnstile con claves de prueba públicas (secreto `TURNSTILE_SECRET` de prueba cargado en producción, en la base de previews y en la preview de la rama, 2026-12-07). 24 pruebas con `@cloudflare/vitest-plugin`
   - [ ] Correo real: `corvimet.cl` en Cloudflare DNS → Email Service → binding `EMAIL` + `EMAIL_MODE: "real"`; Workers Paid (USD 5/mes, **pendiente de aprobación del cliente**); widget real de Turnstile (hostnames `corvimet.cl` y `prueba.corvimet.workers.dev`)
   - [ ] Fichas técnicas y fotos nuevas (**pendiente del cliente**)
 - [ ] Etapa 3: diseño nuevo móvil primero
