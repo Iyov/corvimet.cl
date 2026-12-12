@@ -12,6 +12,7 @@ Propuesta **aprobada** por Patricio y Giselle el 2026-11-28. Se avanza una tarea
 - [x] Informe de avance N.º 1 (`entregables/Corvimet.cl-Informe-Avance-01-FB`)
 - [x] Informe de avance N.º 2: etapa 1 terminada, con antes y después (`entregables/Corvimet.cl-Informe-Avance-02-FB`; actualizado con los plazos de entrega)
 - [x] Informe de avance N.º 3: etapa 2 en curso, con el pedido al cliente (`entregables/Corvimet.cl-Informe-Avance-03-FB`) y la planilla `entregables/Corvimet.cl-Fichas-Tecnicas-FB.xlsx` (2026-12-07)
+- [x] Informe de avance N.º 4: propuesta de diseño de la etapa 3 en `/nuevo/`, con capturas en el celular y lo que falta del cliente (`entregables/Corvimet.cl-Informe-Avance-04-FB` y el borrador del correo `Corvimet.cl-Correo-Avance-04-FB.md`, 2026-12-12)
 - [x] Cuenta de Cloudflare a nombre de Corvimet creada el 2026-11-28 (D14; correo del negocio fuera del repo); `wrangler login` hecho
 - [x] Subdominio `corvimet.workers.dev`; worker renombrado a `prueba` → `https://prueba.corvimet.workers.dev` (pública, con noindex); Zero Trust Free (equipo `plain-brook-8d73`); Access del worker **desactivado** a pedido del usuario: principal y previews (`<rama>-prueba.corvimet.workers.dev`) públicas con noindex; Workers Builds conectado a `Iyov/corvimet.cl` (`main`, sin build, `npx wrangler deploy`, previews activadas; app de GitHub instalada solo en este repo)
 - [ ] **En la publicación:** proteger `/admin*` con su propia app de Access; evaluar renombrar el worker (hoy `prueba`) antes de asignarle corvimet.cl
