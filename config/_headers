@@ -18,6 +18,8 @@
 # Archivos con nombre por hash de contenido: inmutables
 /assets/inline/*
   Cache-Control: public, max-age=31536000, immutable
+/assets/diseno/*
+  Cache-Control: public, max-age=31536000, immutable
 
 # Recursos del tema y plugins (sin versión en el nombre): 7 días
 /wp-content/*

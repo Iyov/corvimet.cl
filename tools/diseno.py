@@ -9,7 +9,7 @@ las de la copia de WordPress (mismas URL, sin cambios de SEO).
 harden.py lo llama al final (después de convertir las imágenes a WebP).
 Uso directo: python tools/diseno.py  (requiere public/ ya generado)
 """
-import json, os, re, shutil, unicodedata
+import hashlib, json, os, re, shutil, unicodedata
 from html import escape
 from urllib.parse import quote
 
@@ -176,7 +176,7 @@ def pie(barra: str = "") -> str:
 
 def pagina(ruta: str, titulo: str, descripcion: str, cuerpo: str, scripts=(), barra: str = "") -> None:
     robots = "noindex, nofollow" if VISTA_PREVIA else "max-image-preview:large"
-    js = "".join(f'<script src="{s}" defer></script>' for s in ("/assets/diseno/corvimet.js", *scripts))
+    js = "".join(f'<script src="{s}" defer></script>' for s in (RECURSOS["corvimet.js"], *scripts))
     html = f"""<!DOCTYPE html>
 <html lang="es-CL">
 <head>
@@ -187,7 +187,7 @@ def pagina(ruta: str, titulo: str, descripcion: str, cuerpo: str, scripts=(), ba
 <meta name="robots" content="{robots}">
 <meta name="theme-color" content="#111111">
 <link rel="icon" href="/favicon.ico">
-<link rel="stylesheet" href="/assets/diseno/corvimet.css">
+<link rel="stylesheet" href="{RECURSOS["corvimet.css"]}">
 {js}
 </head>
 <body>
@@ -244,6 +244,17 @@ def migas(items) -> str:
 
 # ---------------------------------------------------------------- páginas
 
+def foto_portada() -> str:
+    """Vertical en el escritorio y recorte apaisado en el celular (dirección de arte con <picture>)."""
+    vert = [v for v in variantes(FOTO_PORTADA) if v[1] <= 768]
+    srcset_v = ", ".join(f"{u_} {w}w" for u_, w, _ in vert)
+    srcset_m = ", ".join(f"{u_} {w}w" for u_, w, _ in PORTADA_MOVIL)
+    src, w, h = PORTADA_MOVIL[1] if len(PORTADA_MOVIL) > 1 else PORTADA_MOVIL[0]
+    return (f'<picture><source media="(min-width: 900px)" srcset="{srcset_v}" sizes="420px">'
+            f'<img src="{src}" srcset="{srcset_m}" sizes="100vw" width="{w}" height="{h}" '
+            f'alt="Hormigonera Corvimet en una obra" fetchpriority="high" decoding="async"></picture>')
+
+
 def cuantos(cat: str) -> str:
     n = sum(1 for p in PRODUCTOS if p["categoria"] == cat)
     return "1 producto" if n == 1 else f"{n} productos"
@@ -273,7 +284,7 @@ def portada():
 <button type="submit" aria-label="Buscar">{icono("buscar")}</button>
 </form>
 </div>
-<div class="heroe-foto">{img(FOTO_PORTADA, "Hormigonera Corvimet en una obra", "(min-width: 900px) 420px, 100vw", prioridad=True, max_ancho=768)}</div>
+<div class="heroe-foto">{foto_portada()}</div>
 </div>
 </section>
 
@@ -478,11 +489,47 @@ def politica():
     pagina("/politica-de-entrega/", f"{pag['titulo']} | Corvimet", pag["descripcion"], cuerpo)
 
 
+RECURSOS = {}  # "corvimet.css" -> "/assets/diseno/corvimet.<huella>.css"
+
+
 def publicar_recursos():
+    """CSS y JS con la huella del contenido en el nombre: _headers los sirve como inmutables (1 año)."""
     destino = os.path.join(OUT, "assets", "diseno")
-    os.makedirs(destino, exist_ok=True)
+    if os.path.isdir(destino):
+        shutil.rmtree(destino)
+    os.makedirs(destino)
     for fn in ("corvimet.css", "corvimet.js"):
-        shutil.copy2(os.path.join(CONFIG, "diseno", fn), os.path.join(destino, fn))
+        with open(os.path.join(CONFIG, "diseno", fn), "rb") as f:
+            datos = f.read()
+        base, ext = os.path.splitext(fn)
+        nombre = f"{base}.{hashlib.sha256(datos).hexdigest()[:10]}{ext}"
+        with open(os.path.join(destino, nombre), "wb") as f:
+            f.write(datos)
+        RECURSOS[fn] = f"/assets/diseno/{nombre}"
+    recortar_portada(destino)
+
+
+PORTADA_MOVIL = []  # [(url, ancho, alto)] del recorte apaisado de la foto de portada
+
+
+def recortar_portada(destino: str):
+    """Recorte 2:1 de la foto de portada para el celular: allí se muestra apaisada y la original
+    es vertical (más de la mitad de lo descargado no se veía)."""
+    origen = os.path.join(OUT, FOTO_PORTADA.lstrip("/") + ".webp")
+    with open(origen, "rb") as f:
+        huella = hashlib.sha256(f.read()).hexdigest()[:10]
+    with Image.open(origen) as im:
+        W, H = im.size
+        alto = W // 2
+        arriba = round((H - alto) * 0.18)  # mismo encuadre que object-position: 50% 18%
+        recorte = im.convert("RGB").crop((0, arriba, W, arriba + alto))
+        for ancho in (480, 768, 1024):
+            if ancho > W:
+                continue
+            nombre = f"portada-movil-{ancho}x{ancho // 2}.{huella}.webp"
+            recorte.resize((ancho, ancho // 2), Image.LANCZOS).save(
+                os.path.join(destino, nombre), "WEBP", quality=78, method=6)
+            PORTADA_MOVIL.append((f"/assets/diseno/{nombre}", ancho, ancho // 2))
 
 
 def generar():
