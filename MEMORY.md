@@ -2,7 +2,8 @@
 
 Registro de decisiones, estado y aprendizajes. Las entradas nuevas van arriba.
 
-## Estado actual (2026-12-07)
+## Estado actual (2026-12-12)
+- Etapa 3 iniciada mientras se esperan las fichas: propuesta de diseño móvil en `/nuevo/` (portada, tienda con filtros y buscador, 3 categorías, 18 fichas, política de entrega), con noindex y sin tocar el sitio actual. Falta que el cliente la apruebe.
 - Etapa 1 terminada (PR #5 a #10). Etapa 2 publicada en https://prueba.corvimet.workers.dev salvo lo que depende del cliente (PR #12 a #17): cotizar por WhatsApp, SEO on-page, WebP y formulario simulado. Informe N.º 3 y planilla de fichas técnicas listos para enviar; a la espera de las fichas, IVA, unidades motrices, accesos NIC Chile/cPanelHost y aprobación de Workers Paid.
 - `main` protegida con un ruleset (PR obligatorio y check `verify`); cada PR se aprueba en cuanto pasan los checks.
 
@@ -27,7 +28,10 @@ Propuesta **aprobada** por Patricio y Giselle el 2026-11-28. Se avanza una tarea
   - [x] Formulario con Turnstile, envío **simulado** (2026-12-06): Worker `src/` con `/api/contact` (Origin, 16 KB, rate limit 5/min por IP, campo trampa, Turnstile, aviso + confirmación). `EMAIL_MODE: "simulado"`; el sitio avisa que es de prueba. Turnstile con claves de prueba públicas (secreto `TURNSTILE_SECRET` de prueba cargado en producción, en la base de previews y en la preview de la rama, 2026-12-07). 24 pruebas con `@cloudflare/vitest-plugin`
   - [ ] Correo real: `corvimet.cl` en Cloudflare DNS → Email Service → binding `EMAIL` + `EMAIL_MODE: "real"`; Workers Paid (USD 5/mes, **pendiente de aprobación del cliente**); widget real de Turnstile (hostnames `corvimet.cl` y `prueba.corvimet.workers.dev`)
   - [ ] Fichas técnicas y fotos nuevas (**pendiente del cliente**)
-- [ ] Etapa 3: diseño nuevo móvil primero
+- [ ] **En curso:** Etapa 3: diseño nuevo móvil primero
+  - [x] Propuesta publicada en `/nuevo/` (2026-12-12): `tools/diseno.py` genera 24 páginas desde `config/catalogo.json` con `config/diseno/corvimet.css` y `corvimet.js`; `harden.py` lo llama al final. Portada: 2 scripts y 1 CSS (antes 49 y 38), sin tipografías descargadas, sin aviso de cookies (no hay cookies propias ni de terceros) y sin el iframe de Maps (botón "Cómo llegar"). Filtros de motor y capacidad: un modelo en 2 toques; buscador sin servidor ("400L", "bencinera")
+  - [ ] Aprobación del cliente en celular y escritorio. Faltan del cliente: garantía, fotos de obras y clientes, ficha técnica, motor del trompo Eco y de la placa, y enlaces de Facebook e Instagram (los íconos actuales no llevan a ningún perfil)
+  - [ ] Al aprobar: `PREFIJO = ""` y `VISTA_PREVIA = False` en `diseno.py`, mover el SEO (canonical, Open Graph, JSON-LD) a las páginas nuevas, dejar de publicar las de WordPress y reevaluar Trusted Types (SSD D6)
 - [ ] Etapa 4: mantenedor (Worker + D1 + R2 + Access)
 - [ ] Etapa 5: tienda con Flow
 - [ ] Publicación: Google, DNS/NIC Chile, correo, seguimiento SEO 8 semanas
@@ -59,6 +63,8 @@ Propuesta **aprobada** por Patricio y Giselle el 2026-11-28. Se avanza una tarea
 ## Decisiones
 | Fecha | Decisión | Motivo |
 |---|---|---|
+| 2026-12-12 | Etapa 3 con HTML propio generado desde datos (`config/catalogo.json` → `tools/diseno.py`), no un retoque del HTML de Elementor. Vista previa en `/nuevo/` hasta la aprobación | Cumplir "menos JS y tipografías" y dejar el catálogo listo para pasar a D1 en la etapa 4; el cliente compara sin riesgo para el sitio actual |
+| 2026-12-12 | Diseño nuevo: fuentes del sistema; barra inferior fija en el celular (WhatsApp/Cotizar y Llamar); menú móvil con `<details>` (funciona sin JS); sin carrito hasta la etapa 5; lo no confirmado por el cliente se muestra como `[Por confirmar…]` en la vista previa, nunca inventado | Velocidad en el celular, conversión por WhatsApp y no publicar datos sin confirmar |
 | 2026-12-06 | Correo del formulario con **Cloudflare Email Service** (elegido por el usuario; Resend como respaldo). Requiere DNS en Cloudflare y Workers Paid para confirmar a remitentes | Todo en Cloudflare, sin API keys de terceros; la tienda necesitará lo mismo |
 | 2026-12-06 | La confirmación al remitente no repite nada de lo que escribió (ni nombre ni mensaje); correos en texto plano; logs sin datos personales | Evitar que el formulario sirva para enviar texto arbitrario a terceros desde @corvimet.cl |
 | 2026-12-06 | Turnstile se carga solo cuando el formulario se acerca a la pantalla (explícito, desde `/assets/corvimet-contacto.js`); CSP + `https://challenges.cloudflare.com` en `script-src` y `frame-src` | Sin recursos de terceros para quien no usa el formulario |
@@ -83,6 +89,7 @@ Propuesta **aprobada** por Patricio y Giselle el 2026-11-28. Se avanza una tarea
 | 2026-11-18 | Sin COEP ni Trusted Types | Rompen el iframe de Maps y jQuery/Elementor (ver SSD §4.2) |
 
 ## Aprendizajes
+- Las capturas de página completa por CDP (`captureBeyondViewport`) dejan en blanco imágenes ya cargadas; para revisar fotos, usar la captura de la pantalla visible de `check-browser.mjs`.
 - La cuenta activa de `gh` en este equipo es `franciscobarrientoscaceres` (sin admin en el repo); para cambios de configuración usar `GH_TOKEN="$(gh auth token --user Iyov)"`.
 - Los enlaces del menú vienen con dominio absoluto (`https://corvimet.cl/store`): `corregir_enlace()` compara sin dominio.
 - `_redirects` y `_headers` viven en `config/` y `harden.py` los copia a `public/`.

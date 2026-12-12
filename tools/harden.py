@@ -719,6 +719,8 @@ if __name__ == "__main__":
     write_config_files()
     seo_pass()
     optimizar_imagenes()
+    import diseno  # etapa 3: diseño nuevo (vista previa en /nuevo/ hasta que el cliente lo apruebe)
+    diseno.generar()
     print(f"public/ generado: {stats['pages']} páginas, {stats['scripts']} scripts y "
           f"{stats['styles']} estilos externalizados, {stats['removed']} elementos eliminados, "
           f"{stats['textos']} textos corregidos, {stats.get('seo', 0)} páginas con SEO, {stats.get('alt', 0)} textos alternativos, "
