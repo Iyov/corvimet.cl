@@ -31,6 +31,7 @@ Propuesta **aprobada** por Patricio y Giselle el 2026-11-28. Se avanza una tarea
   - [ ] Fichas técnicas y fotos nuevas (**pendiente del cliente**)
 - [ ] **En curso:** Etapa 3: diseño nuevo móvil primero
   - [x] Propuesta publicada en `/nuevo/` (2026-12-12): `tools/diseno.py` genera 24 páginas desde `config/catalogo.json` con `config/diseno/corvimet.css` y `corvimet.js`; `harden.py` lo llama al final. Portada: 2 scripts y 1 CSS (antes 49 y 38), sin tipografías descargadas, sin aviso de cookies (no hay cookies propias ni de terceros) y sin el iframe de Maps (botón "Cómo llegar"). Filtros de motor y capacidad: un modelo en 2 toques; buscador sin servidor ("400L", "bencinera")
+  - [x] Auditoría de velocidad en el celular (2026-12-12; CDP con 4G lenta y CPU ×4, mediana de 3, en la URL de la rama): portada nueva LCP 1,5 s, FCP 1,4 s, CLS 0, TBT 0, 138 KB en 9 peticiones (actual: LCP 8,3 s, 1,5 MB en 108); tienda LCP 0,9 s; ficha LCP 1,0 s. Contrastes WCAG AA en todos los colores del diseño
   - [ ] Aprobación del cliente en celular y escritorio. Faltan del cliente: garantía, fotos de obras y clientes, ficha técnica, motor del trompo Eco y de la placa, y enlaces de Facebook e Instagram (los íconos actuales no llevan a ningún perfil)
   - [ ] Al aprobar: `PREFIJO = ""` y `VISTA_PREVIA = False` en `diseno.py`, mover el SEO (canonical, Open Graph, JSON-LD) a las páginas nuevas, dejar de publicar las de WordPress y reevaluar Trusted Types (SSD D6)
 - [ ] Etapa 4: mantenedor (Worker + D1 + R2 + Access)
@@ -64,6 +65,7 @@ Propuesta **aprobada** por Patricio y Giselle el 2026-11-28. Se avanza una tarea
 ## Decisiones
 | Fecha | Decisión | Motivo |
 |---|---|---|
+| 2026-12-12 | CSS y JS del diseño con la huella del contenido en el nombre (`corvimet.<huella>.css`) y `/assets/diseno/*` inmutable por 1 año. Foto de portada con `<picture>` solo como dirección de arte (recorte 2:1 en el celular, vertical en el escritorio); sigue siendo solo WebP | En el celular se descargaban 110 KB de una foto vertical mostrada recortada; el CSS y el JS se revalidaban en cada visita |
 | 2026-12-12 | Etapa 3 con HTML propio generado desde datos (`config/catalogo.json` → `tools/diseno.py`), no un retoque del HTML de Elementor. Vista previa en `/nuevo/` hasta la aprobación | Cumplir "menos JS y tipografías" y dejar el catálogo listo para pasar a D1 en la etapa 4; el cliente compara sin riesgo para el sitio actual |
 | 2026-12-12 | Diseño nuevo: fuentes del sistema; barra inferior fija en el celular (WhatsApp/Cotizar y Llamar); menú móvil con `<details>` (funciona sin JS); sin carrito hasta la etapa 5; lo no confirmado por el cliente se muestra como `[Por confirmar…]` en la vista previa, nunca inventado | Velocidad en el celular, conversión por WhatsApp y no publicar datos sin confirmar |
 | 2026-12-06 | Correo del formulario con **Cloudflare Email Service** (elegido por el usuario; Resend como respaldo). Requiere DNS en Cloudflare y Workers Paid para confirmar a remitentes | Todo en Cloudflare, sin API keys de terceros; la tienda necesitará lo mismo |
@@ -90,6 +92,7 @@ Propuesta **aprobada** por Patricio y Giselle el 2026-11-28. Se avanza una tarea
 | 2026-11-18 | Sin COEP ni Trusted Types | Rompen el iframe de Maps y jQuery/Elementor (ver SSD §4.2) |
 
 ## Aprendizajes
+- Sin MCP de DevTools y sin Lighthouse (no se permite descargar el paquete con `npx`), las métricas se miden por CDP con `Network.emulateNetworkConditions` y `Emulation.setCPUThrottlingRate` y observadores de LCP, CLS y tareas largas (script en el scratchpad, basado en `check-browser.mjs`).
 - Las capturas de página completa por CDP (`captureBeyondViewport`) dejan en blanco imágenes ya cargadas; para revisar fotos, usar la captura de la pantalla visible de `check-browser.mjs`.
 - La cuenta activa de `gh` en este equipo es `franciscobarrientoscaceres` (sin admin en el repo); para cambios de configuración usar `GH_TOKEN="$(gh auth token --user Iyov)"`.
 - Los enlaces del menú vienen con dominio absoluto (`https://corvimet.cl/store`): `corregir_enlace()` compara sin dominio.
