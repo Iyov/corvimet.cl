@@ -101,6 +101,7 @@ button, input, textarea { font: inherit; color: inherit; }
 .heroe-sub { font-size: 1.1rem; max-width: 36ch; }
 .heroe-acciones { display: grid; gap: .6rem; margin-bottom: 1.1rem; }
 .heroe-foto { order: -1; }
+.heroe-foto picture { display: block; }
 .heroe-foto img { width: 100%; aspect-ratio: 2 / 1; object-fit: cover; object-position: 50% 18%; border-radius: var(--radio); box-shadow: 0 10px 30px rgb(0 0 0 / .25); }
 
 /* Buscador */
