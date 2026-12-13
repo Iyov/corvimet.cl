@@ -31,3 +31,11 @@
 
 # Sitemap de WordPress (posible envío previo en Search Console) → sitemap nuevo
 /wp-sitemap.xml /sitemap.xml 301
+
+# Etapa 3: diseño nuevo publicado (2026-12-13). La vista previa /nuevo/ pasa a la raíz y las
+# páginas de WordPress sin reemplazo redirigen (no hay carrito hasta la etapa 5; la tienda es una sola página).
+/nuevo/* /:splat 301
+/nuevo / 301
+/carrito/ /tienda/ 301
+/carrito /tienda/ 301
+/tienda/page/* /tienda/ 301
