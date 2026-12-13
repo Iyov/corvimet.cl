@@ -540,6 +540,14 @@ def producto_ld(soup, ld_previo, url: str, cfg: dict):
     return nodo, (imagenes[0] if imagenes else None)
 
 
+def rango_precios() -> str:
+    """priceRange de LocalBusiness desde el catálogo (config/catalogo.json), para que siga a los precios."""
+    with open(os.path.join(CONFIG, "catalogo.json"), encoding="utf-8") as f:
+        precios = [p["precio"] for p in json.load(f)["productos"]]
+    fmt = lambda n: "$" + f"{n:,}".replace(",", ".")
+    return f"{fmt(min(precios))} - {fmt(max(precios))}"
+
+
 def aplicar_seo(soup, url: str, cfg: dict):
     es_producto = url.startswith("/producto/")
     titulo = cfg.get("titulo") or cfg["nombre"]
@@ -566,7 +574,8 @@ def aplicar_seo(soup, url: str, cfg: dict):
         grafo.append(nodo)
     if url == "/":
         negocio = dict(SEO["negocio"], **{"@id": absoluta("/") + "#negocio", "url": absoluta("/"),
-                                          "logo": absoluta(SEO["imagen"]), "image": absoluta(SEO["imagen"])})
+                                          "logo": absoluta(SEO["imagen"]), "image": absoluta(SEO["imagen"]),
+                                          "priceRange": rango_precios()})
         grafo += [negocio, {"@type": "WebSite", "@id": absoluta("/") + "#sitio", "url": absoluta("/"),
                             "name": "Corvimet", "inLanguage": "es-CL", "publisher": {"@id": negocio["@id"]}}]
         cont = soup.select_one('[data-elementor-type="wp-page"]')
