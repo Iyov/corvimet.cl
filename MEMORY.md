@@ -2,8 +2,8 @@
 
 Registro de decisiones, estado y aprendizajes. Las entradas nuevas van arriba.
 
-## Estado actual (2026-12-12)
-- Etapa 3 iniciada mientras se esperan las fichas: propuesta de diseño móvil en `/nuevo/` (portada, tienda con filtros y buscador, 3 categorías, 18 fichas, política de entrega), con noindex y sin tocar el sitio actual. Falta que el cliente la apruebe.
+## Estado actual (2026-12-13)
+- Etapa 3: diseño nuevo **aprobado** por Patricio (WhatsApp, 2026-12-13) y publicado en la raíz de prueba; las páginas de WordPress ya no se publican. El cliente confirmó que entregará las fichas técnicas, fotos, IVA, uso de las unidades motrices y motores del trompo Eco y la placa (datos aún no recibidos). Patricio autorizó pedir a Camilo los accesos de NIC Chile y cPanelHost.
 - Etapa 1 terminada (PR #5 a #10). Etapa 2 publicada en https://prueba.corvimet.workers.dev salvo lo que depende del cliente (PR #12 a #17): cotizar por WhatsApp, SEO on-page, WebP y formulario simulado. Informe N.º 3 y planilla de fichas técnicas listos para enviar; a la espera de las fichas, IVA, unidades motrices, accesos NIC Chile/cPanelHost y aprobación de Workers Paid.
 - `main` protegida con un ruleset (PR obligatorio y check `verify`); cada PR se aprueba en cuanto pasan los checks.
 
@@ -32,8 +32,9 @@ Propuesta **aprobada** por Patricio y Giselle el 2026-11-28. Se avanza una tarea
 - [ ] **En curso:** Etapa 3: diseño nuevo móvil primero
   - [x] Propuesta publicada en `/nuevo/` (2026-12-12): `tools/diseno.py` genera 24 páginas desde `config/catalogo.json` con `config/diseno/corvimet.css` y `corvimet.js`; `harden.py` lo llama al final. Portada: 2 scripts y 1 CSS (antes 49 y 38), sin tipografías descargadas, sin aviso de cookies (no hay cookies propias ni de terceros) y sin el iframe de Maps (botón "Cómo llegar"). Filtros de motor y capacidad: un modelo en 2 toques; buscador sin servidor ("400L", "bencinera")
   - [x] Auditoría de velocidad en el celular (2026-12-12; CDP con 4G lenta y CPU ×4, mediana de 3, en la URL de la rama): portada nueva LCP 1,5 s, FCP 1,4 s, CLS 0, TBT 0, 138 KB en 9 peticiones (actual: LCP 8,3 s, 1,5 MB en 108); tienda LCP 0,9 s; ficha LCP 1,0 s. Contrastes WCAG AA en todos los colores del diseño
-  - [ ] Aprobación del cliente en celular y escritorio. Faltan del cliente: garantía, fotos de obras y clientes, ficha técnica, motor del trompo Eco y de la placa, y enlaces de Facebook e Instagram (los íconos actuales no llevan a ningún perfil)
-  - [ ] Al aprobar: `PREFIJO = ""` y `VISTA_PREVIA = False` en `diseno.py`, mover el SEO (canonical, Open Graph, JSON-LD) a las páginas nuevas, dejar de publicar las de WordPress y reevaluar Trusted Types (SSD D6)
+  - [x] Aprobado por Patricio (2026-12-13). `PREFIJO = ""`, `VISTA_PREVIA = False`: 24 páginas en las mismas URL con su propio canonical, Open Graph y JSON-LD (`Product`, `BreadcrumbList`, `LocalBusiness` + `WebSite`), `sitemap.xml` (24 URL) y 404 nueva desde `diseno.py`. Sin `[Por confirmar…]` en lo publicado (garantía, obras y ficha técnica se ocultan hasta tener los datos). 301: `/nuevo/*` → raíz, `/carrito/` y `/tienda/page/*` → `/tienda/`
+  - [ ] Pendientes del cliente para completar el diseño: garantía, fotos de obras y clientes, fichas técnicas, enlaces de Facebook e Instagram
+  - [ ] Reevaluar Trusted Types (SSD D6) y dejar de publicar los scripts y estilos de WordPress que ya no usa ninguna página (`/assets/inline/`, `/wp-includes/`, plugins)
 - [ ] Etapa 4: mantenedor (Worker + D1 + R2 + Access)
 - [ ] Etapa 5: tienda con Flow
 - [ ] Publicación: Google, DNS/NIC Chile, correo, seguimiento SEO 8 semanas
@@ -65,6 +66,7 @@ Propuesta **aprobada** por Patricio y Giselle el 2026-11-28. Se avanza una tarea
 ## Decisiones
 | Fecha | Decisión | Motivo |
 |---|---|---|
+| 2026-12-13 | Al publicar el diseño nuevo, `diseno.py` genera el SEO (antes `seo_pass` sobre el HTML de WordPress) y el sitemap; si queda alguna página de WordPress sin reemplazo, el build falla. Lo no confirmado por el cliente se oculta (no se publica `[Por confirmar…]`) | Las páginas nuevas reemplazan a las de WordPress en las mismas URL sin perder el SEO; nunca publicar datos sin confirmar |
 | 2026-12-12 | CSS y JS del diseño con la huella del contenido en el nombre (`corvimet.<huella>.css`) y `/assets/diseno/*` inmutable por 1 año. Foto de portada con `<picture>` solo como dirección de arte (recorte 2:1 en el celular, vertical en el escritorio); sigue siendo solo WebP | En el celular se descargaban 110 KB de una foto vertical mostrada recortada; el CSS y el JS se revalidaban en cada visita |
 | 2026-12-12 | Etapa 3 con HTML propio generado desde datos (`config/catalogo.json` → `tools/diseno.py`), no un retoque del HTML de Elementor. Vista previa en `/nuevo/` hasta la aprobación | Cumplir "menos JS y tipografías" y dejar el catálogo listo para pasar a D1 en la etapa 4; el cliente compara sin riesgo para el sitio actual |
 | 2026-12-12 | Diseño nuevo: fuentes del sistema; barra inferior fija en el celular (WhatsApp/Cotizar y Llamar); menú móvil con `<details>` (funciona sin JS); sin carrito hasta la etapa 5; lo no confirmado por el cliente se muestra como `[Por confirmar…]` en la vista previa, nunca inventado | Velocidad en el celular, conversión por WhatsApp y no publicar datos sin confirmar |

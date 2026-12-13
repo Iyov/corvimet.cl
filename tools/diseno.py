@@ -1,10 +1,10 @@
 """Etapa 3: diseño nuevo, pensado primero para el celular.
 
 Genera páginas HTML propias (sin jQuery ni Elementor) a partir de config/catalogo.json,
-con un solo CSS y un solo JS externos (config/diseno/). Mientras el cliente no apruebe
-el diseño, todo se publica bajo PREFIJO (/nuevo/) con noindex y fuera del sitemap; el
-sitio actual no cambia. Al aprobarlo, PREFIJO pasa a "" y estas páginas reemplazan a
-las de la copia de WordPress (mismas URL, sin cambios de SEO).
+con un solo CSS y un solo JS externos (config/diseno/). Diseño aprobado por el cliente
+(2026-12-13): PREFIJO = "" y estas páginas reemplazan a las de la copia de WordPress en las
+mismas URL, con su propio SEO (canonical, Open Graph, JSON-LD) y el sitemap.xml.
+Con VISTA_PREVIA = True vuelve a publicarse bajo PREFIJO con noindex y la banda de aviso.
 
 harden.py lo llama al final (después de convertir las imágenes a WebP).
 Uso directo: python tools/diseno.py  (requiere public/ ya generado)
@@ -18,8 +18,10 @@ from PIL import Image
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(REPO, "public")
 CONFIG = os.path.join(REPO, "config")
-PREFIJO = "/nuevo"  # "" cuando el cliente apruebe el diseño
-VISTA_PREVIA = True  # banda de aviso y noindex
+PREFIJO = ""  # "/nuevo" para una vista previa
+VISTA_PREVIA = False  # banda de aviso, noindex y textos [Por confirmar…]
+# Páginas de WordPress que el diseño nuevo no reemplaza (301 en config/_redirects)
+SIN_REEMPLAZO = ("carrito", os.path.join("tienda", "page"))
 DOMINIO = "https://corvimet.cl"
 
 with open(os.path.join(CONFIG, "catalogo.json"), encoding="utf-8") as _f:
@@ -43,6 +45,7 @@ LOGO = "/wp-content/uploads/2021/06/LOGO-CORVIMET-NUEVO"
 FOTO_PORTADA = "/wp-content/uploads/2026/03/WhatsApp-Image-2026-03-19-at-20.44.01"
 
 stats = {"paginas": 0}
+URLS = []  # rutas publicadas, en orden, para sitemap.xml
 ACTUAL = ' aria-current="page"'
 
 
@@ -174,9 +177,50 @@ def pie(barra: str = "") -> str:
 </div>"""
 
 
-def pagina(ruta: str, titulo: str, descripcion: str, cuerpo: str, scripts=(), barra: str = "") -> None:
-    robots = "noindex, nofollow" if VISTA_PREVIA else "max-image-preview:large"
+def absoluta(ruta: str) -> str:
+    return DOMINIO + ruta
+
+
+def imagen_grande(base: str) -> str:
+    """URL absoluta de la versión más grande publicada de una foto (Open Graph y JSON-LD)."""
+    return absoluta(variantes(base)[-1][0])
+
+
+def ld_migas(items) -> dict:
+    """BreadcrumbList con URL absolutas; items: [(ruta, nombre)], el último es la página actual."""
+    return {"@type": "BreadcrumbList", "itemListElement": [
+        {"@type": "ListItem", "position": i, "name": nombre, "item": absoluta(ruta)}
+        for i, (ruta, nombre) in enumerate(items, 1)]}
+
+
+def cabecera_seo(ruta: str, titulo: str, descripcion: str, ld, og_tipo: str, imagen: str | None) -> str:
+    """Canonical, Open Graph y JSON-LD con el dominio final (antes los ponía seo_pass en el HTML de WordPress)."""
+    if VISTA_PREVIA:
+        return ""
+    og = [("og:locale", "es_CL"), ("og:site_name", "Corvimet"), ("og:type", og_tipo), ("og:title", titulo),
+          ("og:description", descripcion), ("og:url", absoluta(ruta)),
+          ("og:image", imagen or absoluta(SEO["imagen"]))]
+    partes = [f'<link rel="canonical" href="{absoluta(ruta)}">']
+    partes += [f'<meta property="{k}" content="{escape(v)}">' for k, v in og]
+    partes.append('<meta name="twitter:card" content="summary_large_image">')
+    if ld:
+        datos = json.dumps({"@context": "https://schema.org", "@graph": list(ld)}, ensure_ascii=False)
+        datos = datos.replace("</", "<\\/")
+        partes.append(f'<script type="application/ld+json">{datos}</script>')
+    return "\n".join(partes) + "\n"
+
+
+def por_confirmar(html: str) -> str:
+    """Lo que falta confirmar con el cliente solo se muestra en la vista previa; nunca se publica."""
+    return html if VISTA_PREVIA else ""
+
+
+def pagina(ruta: str, titulo: str, descripcion: str, cuerpo: str, scripts=(), barra: str = "",
+           ld=(), og_tipo: str = "website", imagen: str | None = None, archivo: str | None = None) -> None:
+    """archivo: ruta fija dentro de public/ (404.html), sin SEO, indexación ni sitemap."""
+    robots = "noindex, nofollow" if VISTA_PREVIA or archivo else "max-image-preview:large"
     js = "".join(f'<script src="{s}" defer></script>' for s in (RECURSOS["corvimet.js"], *scripts))
+    seo = "" if archivo else cabecera_seo(ruta, titulo, descripcion, ld, og_tipo, imagen)
     html = f"""<!DOCTYPE html>
 <html lang="es-CL">
 <head>
@@ -188,7 +232,7 @@ def pagina(ruta: str, titulo: str, descripcion: str, cuerpo: str, scripts=(), ba
 <meta name="theme-color" content="#111111">
 <link rel="icon" href="/favicon.ico">
 <link rel="stylesheet" href="{RECURSOS["corvimet.css"]}">
-{js}
+{seo}{js}
 </head>
 <body>
 <a class="saltar" href="#contenido">Saltar al contenido</a>
@@ -200,11 +244,13 @@ def pagina(ruta: str, titulo: str, descripcion: str, cuerpo: str, scripts=(), ba
 </body>
 </html>
 """
-    destino = os.path.join(OUT, u(ruta).strip("/").replace("/", os.sep), "index.html")
+    destino = os.path.join(OUT, archivo) if archivo else os.path.join(OUT, u(ruta).strip("/").replace("/", os.sep), "index.html")
     os.makedirs(os.path.dirname(destino), exist_ok=True)
     with open(destino, "w", encoding="utf-8", newline="\n") as f:
         f.write(html)
     stats["paginas"] += 1
+    if not archivo:
+        URLS.append(ruta)
 
 
 def texto_busqueda(p: dict) -> str:
@@ -302,9 +348,9 @@ def portada():
 <li>{icono("taller")}<h3>Fabricación propia</h3><p>Diseñamos y fabricamos en nuestro taller de Maipú. Hablas directo con quien hace tu equipo.</p></li>
 <li>{icono("reloj")}<h3>Listo en 3 a 5 días hábiles</h3><p>Fabricamos a pedido una vez concretada la compra.</p></li>
 <li>{icono("camion")}<h3>Despacho a todo Chile</h3><p>En Santiago entregamos en 1 día hábil; a regiones, por transportista. <a href="{u('/politica-de-entrega/')}">Ver política de entrega</a></p></li>
-<li class="por-confirmar">{icono("escudo")}<h3>Garantía</h3><p>[Por confirmar con Corvimet: plazo y cobertura de la garantía.]</p></li>
+{por_confirmar(f'<li class="por-confirmar">{icono("escudo")}<h3>Garantía</h3><p>[Por confirmar con Corvimet: plazo y cobertura de la garantía.]</p></li>')}
 </ul>
-<div class="obras por-confirmar"><h3>Obras y clientes</h3><p>[Espacio para fotos de equipos trabajando en obras y nombres o comentarios de clientes, cuando Corvimet los envíe.]</p></div>
+{por_confirmar('<div class="obras por-confirmar"><h3>Obras y clientes</h3><p>[Espacio para fotos de equipos trabajando en obras y nombres o comentarios de clientes, cuando Corvimet los envíe.]</p></div>')}
 </div>
 </section>
 
@@ -341,8 +387,14 @@ def portada():
 </div>
 </div>
 </section>"""
+    negocio = dict(SEO["negocio"], **{"@id": absoluta("/") + "#negocio", "url": absoluta("/"),
+                                      "logo": absoluta(SEO["imagen"]), "image": absoluta(SEO["imagen"]),
+                                      "priceRange": f"{precio(min(x['precio'] for x in PRODUCTOS))} - "
+                                                    f"{precio(max(x['precio'] for x in PRODUCTOS))}"})
+    sitio = {"@type": "WebSite", "@id": absoluta("/") + "#sitio", "url": absoluta("/"), "name": "Corvimet",
+             "inLanguage": "es-CL", "publisher": {"@id": negocio["@id"]}}
     pagina("/", "Corvimet | Betoneras, hormigoneras y equipos para hormigón",
-           SEO["paginas"]["/"]["descripcion"], cuerpo, ("/assets/corvimet-contacto.js",))
+           SEO["paginas"]["/"]["descripcion"], cuerpo, ("/assets/corvimet-contacto.js",), ld=(negocio, sitio))
 
 
 def formulario_contacto() -> str:
@@ -401,7 +453,8 @@ def listado(ruta: str, titulo_h1: str, intro: str, productos, cat_actual: str | 
 <div class="vacio" id="vacio" hidden><p>No encontramos productos con esos filtros.</p>
 <p><a class="btn btn-wa" href="{wa("Hola, busco un equipo que no encontré en la tienda.")}" target="_blank" rel="noopener noreferrer">{icono("whatsapp")} Pregúntanos por WhatsApp</a></p></div>
 </div>"""
-    pagina(ruta, titulo, desc, cuerpo)
+    ld = [("/", "Inicio")] + [(r, t) for r, t in items if r and r != "/"] + [(ruta, items[-1][1])]
+    pagina(ruta, titulo, desc, cuerpo, ld=(ld_migas(ld),))
 
 
 def tienda():
@@ -452,7 +505,7 @@ def ficha(p: dict):
 {enlace_cotizar("btn btn-wa btn-grande", "Cotizar por WhatsApp")}
 <a class="btn btn-borde btn-grande" href="tel:{TELEFONOS[0][0]}">{icono("telefono")} Llamar</a>
 </div>
-<p class="nota">La compra con tarjeta en línea (Flow) llega en una etapa siguiente.</p>
+<p class="nota">{"La compra con tarjeta en línea (Flow) llega en una etapa siguiente." if VISTA_PREVIA else "Te confirmamos disponibilidad, despacho y forma de pago por WhatsApp o teléfono."}</p>
 </div>
 </div>
 
@@ -460,7 +513,7 @@ def ficha(p: dict):
 <div>
 <h2>Descripción</h2>
 <p>{escape(p['descripcion'])}</p>
-<p class="por-confirmar">[Ficha técnica completa (dimensiones, peso, motor, voltaje) por confirmar con Corvimet.]</p>
+{por_confirmar('<p class="por-confirmar">[Ficha técnica completa (dimensiones, peso, motor, voltaje) por confirmar con Corvimet.]</p>')}
 </div>
 <div>
 <h2>Características</h2>
@@ -475,8 +528,23 @@ def ficha(p: dict):
 </section>
 </div>"""
     desc = SEO["paginas"].get(f"/producto/{p['slug']}/", {}).get("descripcion", p["descripcion"])
-    pagina(f"/producto/{p['slug']}/", f"{p['nombre']} | Corvimet", desc, cuerpo,
-           barra=enlace_cotizar("btn btn-wa", "Cotizar"))
+    ruta = f"/producto/{p['slug']}/"
+    foto = imagen_grande(p["imagen"])
+    producto = {
+        "@type": "Product", "@id": absoluta(ruta) + "#producto", "name": p["nombre"], "description": desc,
+        "image": [foto], "url": absoluta(ruta), "sku": p["sku"], "brand": {"@type": "Brand", "name": "Corvimet"},
+        "category": cat["nombre"],
+        # Se fabrican a pedido y siempre se pueden comprar; Google no admite MadeToOrder.
+        "offers": {"@type": "Offer", "url": absoluta(ruta), "price": p["precio"], "priceCurrency": "CLP",
+                   "availability": "https://schema.org/InStock",
+                   "itemCondition": "https://schema.org/NewCondition",
+                   "seller": {"@type": "Organization", "name": "Corvimet", "url": absoluta("/")}},
+    }
+    if not p.get("sku"):
+        del producto["sku"]
+    bc = ld_migas([("/", "Inicio"), ("/categoria-producto/" + cat["slug"] + "/", cat["corto"]), (ruta, p["nombre"])])
+    pagina(ruta, f"{p['nombre']} | Corvimet", desc, cuerpo,
+           barra=enlace_cotizar("btn btn-wa", "Cotizar"), ld=(producto, bc), og_tipo="product", imagen=foto)
 
 
 def politica():
@@ -486,7 +554,8 @@ def politica():
 <h1 class="titulo-pagina">{escape(pag["titulo"])}</h1>
 <div class="texto">{pag["html"]}</div>
 </div>"""
-    pagina("/politica-de-entrega/", f"{pag['titulo']} | Corvimet", pag["descripcion"], cuerpo)
+    pagina("/politica-de-entrega/", f"{pag['titulo']} | Corvimet", pag["descripcion"], cuerpo,
+           ld=(ld_migas([("/", "Inicio"), ("/politica-de-entrega/", pag["titulo"])]),))
 
 
 RECURSOS = {}  # "corvimet.css" -> "/assets/diseno/corvimet.<huella>.css"
@@ -539,7 +608,45 @@ def generar():
     for p in PRODUCTOS:
         ficha(p)
     politica()
+    if not VISTA_PREVIA:
+        no_encontrada()
+        retirar_wordpress()
+        escribir_sitemap()
     print(f"diseño nuevo: {stats['paginas']} páginas en {PREFIJO or '/'}")
+
+
+def no_encontrada():
+    cuerpo = f"""<div class="contenedor angosto">
+<h1 class="titulo-pagina">No encontramos esta página</h1>
+<p class="intro">Puede que la dirección haya cambiado. Busca el equipo que necesitas o escríbenos.</p>
+<form class="buscador" action="/tienda/" method="get" role="search">
+<label for="b-404" class="oculto">Buscar productos</label>
+<input id="b-404" name="q" type="search" placeholder="Busca: 400L, bencinera, molde…" autocomplete="off">
+<button type="submit" aria-label="Buscar">{icono("buscar")}</button>
+</form>
+<p><a class="btn btn-negro" href="/tienda/">Ver todos los productos {icono("flecha")}</a></p>
+</div>"""
+    pagina("/404/", "Página no encontrada | Corvimet", "La página que buscas no existe.", cuerpo, archivo="404.html")
+
+
+def retirar_wordpress():
+    """Sin vista previa, las páginas de WordPress que el diseño nuevo no reemplaza dejan de publicarse
+    (sus URL redirigen con 301 en config/_redirects). Las demás ya quedaron sobrescritas."""
+    for rel in SIN_REEMPLAZO:
+        ruta = os.path.join(OUT, rel)
+        if os.path.isdir(ruta):
+            shutil.rmtree(ruta)
+    vistas = {os.path.join(OUT, u(r).strip("/").replace("/", os.sep), "index.html") for r in URLS}
+    for dp, _, files in os.walk(OUT):
+        if "index.html" in files and os.path.join(dp, "index.html") not in vistas:
+            raise SystemExit(f"diseno.py: página de WordPress sin reemplazo: {os.path.relpath(dp, OUT)}")
+
+
+def escribir_sitemap():
+    filas = "".join(f"  <url><loc>{absoluta(r)}</loc></url>\n" for r in URLS)
+    with open(os.path.join(OUT, "sitemap.xml"), "w", encoding="utf-8", newline="\n") as f:
+        f.write('<?xml version="1.0" encoding="UTF-8"?>\n'
+                '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + filas + "</urlset>\n")
 
 
 if __name__ == "__main__":
