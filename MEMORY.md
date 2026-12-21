@@ -38,6 +38,7 @@ Propuesta **aprobada** por Patricio y Giselle el 2026-11-28. Se avanza una tarea
 - [ ] Etapa 4: mantenedor (Worker + D1 + R2 + Access)
 - [ ] Etapa 5: tienda con Flow
 - [ ] Publicación: Google, DNS/NIC Chile, correo, seguimiento SEO 8 semanas
+  - [x] Línea base SEO externa (2026-12-21, [docs/06-linea-base-seo.md](docs/06-linea-base-seo.md)): las 54 URL del sitemap de WordPress terminan en una página del sitio nuevo (se agregaron 301 de `/finalizar-compra/` y `/wp-sitemap-*`); corvimet.cl casi no aparece en buscadores; la marca se ve por Sodimac y Easy. **Falta:** verificar Search Console por DNS antes de cambiar los NS y exportar sus 16 meses
 
 ## Estado al 2026-11-18 (histórico)
 - Mirror completo: 86 URLs recorridas, 37 páginas únicas y unos 610 recursos. Faltan 3 que también fallan en el origen (`wp-comments-post.php` 403, `particles.min.js` 404, `shade.png` 404).
