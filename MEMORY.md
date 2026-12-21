@@ -4,7 +4,7 @@ Registro de decisiones, estado y aprendizajes. Las entradas nuevas van arriba.
 
 ## Estado actual (2026-12-21)
 - Etapa 4: base publicada; fotos en R2 listas en un PR que espera que se active R2 en el panel de Cloudflare.
-- Etapa 3: diseño nuevo **aprobado** por Patricio (WhatsApp, 2026-12-13) y publicado en la raíz de prueba; las páginas de WordPress ya no se publican. El cliente confirmó que entregará las fichas técnicas, fotos, IVA, uso de las unidades motrices y motores del trompo Eco y la placa (datos aún no recibidos). Patricio autorizó pedir a Camilo los accesos de NIC Chile y cPanelHost.
+- Etapa 3: diseño nuevo **aprobado** por Patricio (WhatsApp, 2026-12-13) y publicado en la raíz de prueba; las páginas de WordPress ya no se publican. El cliente confirmó que entregará las fichas técnicas, fotos, IVA, uso de las unidades motrices y motores del trompo Eco y la placa (datos aún no recibidos). Accesos de NIC Chile y cPanelHost pedidos por correo al encargado el 2026-12-21 (autorizado por Patricio); a la espera de respuesta. Casillas @corvimet.cl en uso: cperalta@, contacto@ y fcortes@ (hay que mantenerlas al migrar el DNS).
 - Etapa 1 terminada (PR #5 a #10). Etapa 2 publicada en https://prueba.corvimet.workers.dev salvo lo que depende del cliente (PR #12 a #17): cotizar por WhatsApp, SEO on-page, WebP y formulario simulado. Informe N.º 3 y planilla de fichas técnicas listos para enviar; a la espera de las fichas, IVA, unidades motrices, accesos NIC Chile/cPanelHost y aprobación de Workers Paid.
 - `main` protegida con un ruleset (PR obligatorio y check `verify`); cada PR se aprueba en cuanto pasan los checks.
 
