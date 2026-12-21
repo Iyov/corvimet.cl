@@ -40,7 +40,8 @@ Propuesta **aprobada** por Patricio y Giselle el 2026-11-28. Se avanza una tarea
   - [x] Base (2026-12-21): D1 `corvimet` y `corvimet-preview` (migraciones 0001 esquema + 0002 carga inicial de los 18 productos, aplicadas en ambas); `src/precio.ts` (precio vigente único, ofertas en hora de Chile guardadas en UTC); `src/access.ts` (JWT de Access, falla cerrado sin `ACCESS_AUD`); API `/api/admin/{yo,productos,productos/:slug,historial}` con auditoría por campo; `src/vivo.ts` (HTMLRewriter con precio, oferta, agotado, visible, descripción, ficha técnica, WhatsApp y JSON-LD; si D1 falla sirve el estático); panel `/admin` (`config/admin/`). 64 pruebas
   - [ ] **Crear la aplicación de Access** "Mantenedor" para `/admin` y `/api/admin` en `prueba.corvimet.workers.dev` y las previews, y poner su AUD en `ACCESS_AUD` (sin eso la API responde 403). Falta la lista de correos de administradores del cliente
   - [x] Fotos en R2 (2026-12-21, rama `etapa4-fotos-r2`, PR abierto **sin unir**): migración 0003 (solo local), `src/fotos.ts` (subida, alt, principal, orden, borrado y `/media/*`), variantes 480/768/1200/1600 hechas en el navegador, foto principal en tarjetas, ficha, `og:image` y JSON-LD. 71 pruebas. **Bloqueado:** R2 no está activado en la cuenta (código 10042); hay que activarlo en el panel, crear `corvimet-media` y `corvimet-media-preview`, aplicar 0003 en preview y producción, y recién ahí unir
-  - [ ] Siguiente PR: crear producto, cambiar nombre y slug con 301 (tabla `redirects`), configuración de despacho; pedidos llegan con la etapa 5
+  - [x] Crear productos y cambiar nombre, dirección, categoría y demás datos (2026-12-21, rama `etapa4-crear-productos`, PR apilado sobre el de fotos): fichas desde `public/_plantillas/` (generadas por `diseno.py`) llenadas por `src/plantillas.ts`; tarjetas y conteos rearmados; `sitemap.xml` desde D1; 301 de slugs antiguos con cadenas acortadas. Producto nuevo nace oculto. 84 pruebas
+  - [ ] Siguiente: configuración de despacho (espera las reglas del cliente); pedidos llegan con la etapa 5
 - [ ] Etapa 5: tienda con Flow
 - [ ] Publicación: Google, DNS/NIC Chile, correo, seguimiento SEO 8 semanas
   - [x] Línea base SEO externa (2026-12-21, [docs/06-linea-base-seo.md](docs/06-linea-base-seo.md)): las 54 URL del sitemap de WordPress terminan en una página del sitio nuevo (se agregaron 301 de `/finalizar-compra/` y `/wp-sitemap-*`); corvimet.cl casi no aparece en buscadores; la marca se ve por Sodimac y Easy. **Falta:** verificar Search Console por DNS antes de cambiar los NS y exportar sus 16 meses
@@ -72,6 +73,8 @@ Propuesta **aprobada** por Patricio y Giselle el 2026-11-28. Se avanza una tarea
 ## Decisiones
 | Fecha | Decisión | Motivo |
 |---|---|---|
+| 2026-12-21 | Con D1 disponible, **todas** las fichas se arman desde una plantilla que genera `diseno.py` (no solo las nuevas), y los listados rearman sus tarjetas; el estático queda como respaldo. Una prueba exige igualdad exacta con el estático para la carga inicial | Un solo camino para productos nuevos, renombrados y existentes; el diseño sigue viviendo en `diseno.py` sin duplicarse en TypeScript |
+| 2026-12-21 | Un producto nuevo nace oculto; cambiar la dirección guarda una 301 y reescribe las que apuntaban a la antigua (sin cadenas ni ciclos); si se crea un producto en una dirección que redirigía, la redirección se borra | Subir fotos y revisar antes de publicar; no perder SEO al renombrar |
 | 2026-12-21 | Las variantes de las fotos (480, 768, 1200 y 1600 px, WebP 0,82 o JPEG 0,85) se generan en el navegador del administrador con `createImageBitmap` + canvas; el servidor solo valida bytes, tamaño y ancho. Recodificar borra el EXIF | Workers no tiene un redimensionador gratis (Images es de pago) y así no se publica la ubicación GPS de las fotos tomadas con el celular |
 | 2026-12-21 | Fotos en R2 con clave `productos/<slug>/<huella>-<ancho>.<ext>` e inmutables por 1 año; `/media/*` solo acepta claves con ese formato. Al borrar: primero D1, luego R2 | La huella permite caché eterna sin invalidar; si falla R2 queda un archivo huérfano, nunca una foto rota |
 | 2026-12-21 | D1 es la fuente de verdad de precio, oferta, visible, agotado, descripción y ficha técnica; el HTML estático (desde `config/catalogo.json`) es el respaldo si D1 falla. Las páginas con precio pasan por el Worker (`run_worker_first`) con `Cache-Control: no-cache` | Los cambios del mantenedor se ven al guardar, sin redesplegar (D10) |
@@ -107,6 +110,8 @@ Propuesta **aprobada** por Patricio y Giselle el 2026-11-28. Se avanza una tarea
 | 2026-11-18 | Sin COEP ni Trusted Types | Rompen el iframe de Maps y jQuery/Elementor (ver SSD §4.2) |
 
 ## Aprendizajes
+- `HTMLRewriter` no vuelve a procesar el HTML que se inserta con `setInnerContent`/`append`: lo que se arma en el Worker debe salir completo (por eso las tarjetas se llenan con el precio ya calculado).
+- Static Assets sirve `.tpl` como `application/vnd.groove-tool-template` y `Response.text()` avisa: leer con `TextDecoder`.
 - `wrangler r2 bucket create` falla con `Please enable R2 through the Cloudflare Dashboard. [code: 10042]` si R2 no se activó en el panel; un despliegue con un binding R2 a un bucket que no existe también falla.
 - `wrangler d1 migrations apply` no lee las bases de `previews.d1_databases`: se usa `-c wrangler.d1-preview.jsonc`.
 - Matar `wrangler dev` por el puerto deja vivo `workerd`, y el siguiente `wrangler dev` queda colgado sin responder: detener también los procesos `workerd`.

@@ -23,6 +23,7 @@
 
 <section id="productos" aria-labelledby="t-productos">
 <h1 id="t-productos">Productos</h1>
+<p><button type="button" id="nuevo" class="principal">Nuevo producto</button></p>
 <label class="buscar">Buscar <input id="buscar" type="search" placeholder="Nombre o categoría" autocomplete="off"></label>
 <div class="tabla-envoltura"><table class="lista">
 <thead><tr><th scope="col">Producto</th><th scope="col">Precio hoy</th><th scope="col">Estado</th></tr></thead>
@@ -43,6 +44,17 @@
 </fieldset>
 <form id="formulario" novalidate>
 <fieldset>
+<legend>Datos del producto</legend>
+<label>Nombre <input name="nombre" maxlength="120" required autocomplete="off"></label>
+<label>Dirección en el sitio <span class="prefijo">/producto/<input name="slug" maxlength="80" pattern="[a-z0-9]+(-[a-z0-9]+)*" autocomplete="off" spellcheck="false">/</span></label>
+<p id="nota-slug" class="nota">Minúsculas, números y guiones. Si la cambias, la dirección antigua lleva sola a la nueva (redirección 301), así no se pierde lo ganado en Google.</p>
+<label>Categoría <select name="categoria" required></select></label>
+<label>Tipo <input name="tipo" maxlength="40" placeholder="Por ejemplo: Betonera" autocomplete="off"></label>
+<label>Capacidad (litros) <input name="capacidad" type="number" min="1" step="1" inputmode="numeric" placeholder="Vacío si no aplica"></label>
+<label>Motor <select name="motor"><option value="">Sin motor o no aplica</option><option value="electrico">Eléctrico</option><option value="bencinero">Bencinero</option></select></label>
+<label>Código (SKU) <input name="sku" maxlength="40" autocomplete="off"></label>
+</fieldset>
+<fieldset>
 <legend>Precio</legend>
 <label>Precio normal (CLP) <input name="precio" type="number" min="1" step="1" inputmode="numeric" required></label>
 </fieldset>
@@ -62,6 +74,7 @@
 <legend>Publicación</legend>
 <label class="casilla"><input name="visible" type="checkbox"> Visible en el sitio</label>
 <label class="casilla"><input name="agotado" type="checkbox"> Agotado</label>
+<label class="casilla"><input name="destacado" type="checkbox"> Destacado en la portada</label>
 </fieldset>
 <fieldset>
 <legend>Descripción</legend>
@@ -74,7 +87,7 @@
 <button type="button" id="agregar-spec" class="secundario">Agregar fila</button>
 </fieldset>
 <div class="acciones">
-<button type="submit" class="principal">Guardar cambios</button>
+<button type="submit" id="guardar" class="principal">Guardar cambios</button>
 <a id="ver-producto" href="/" target="_blank" rel="noopener">Ver en el sitio</a>
 </div>
 </form>

@@ -113,15 +113,12 @@ def variantes(base: str):
     return lista
 
 
-def img(base: str, alt: str, sizes: str, clase: str = "", max_ancho: int = 1600, prioridad: bool = False,
-        foto: str = "") -> str:
+def img(base: str, alt: str, sizes: str, clase: str = "", max_ancho: int = 1600, prioridad: bool = False) -> str:
     vs = [v for v in variantes(base) if v[1] <= max_ancho] or variantes(base)[:1]
     src, w, h = next((v for v in vs if v[1] >= 600), vs[-1])
     srcset = ", ".join(f"{url} {ancho}w" for url, ancho, _ in vs)
     carga = 'fetchpriority="high"' if prioridad else 'loading="lazy"'
     cls = f' class="{clase}"' if clase else ""
-    # data-foto: el Worker la cambia por la foto principal subida desde el mantenedor (src/vivo.ts)
-    cls += f' data-foto="{foto}"' if foto else ""
     return (f'<img{cls} src="{src}" srcset="{srcset}" sizes="{sizes}" width="{w}" height="{h}" '
             f'alt="{escape(alt)}" {carga} decoding="async">')
 
@@ -219,11 +216,14 @@ def por_confirmar(html: str) -> str:
 
 
 def pagina(ruta: str, titulo: str, descripcion: str, cuerpo: str, scripts=(), barra: str = "",
-           ld=(), og_tipo: str = "website", imagen: str | None = None, archivo: str | None = None) -> None:
-    """archivo: ruta fija dentro de public/ (404.html), sin SEO, indexación ni sitemap."""
-    robots = "noindex, nofollow" if VISTA_PREVIA or archivo else "max-image-preview:large"
+           ld=(), og_tipo: str = "website", imagen: str | None = None, archivo: str | None = None,
+           plantilla: bool = False) -> None:
+    """archivo: ruta fija dentro de public/ (404.html), sin SEO, indexación ni sitemap.
+    plantilla: archivo con SEO completo para el Worker (_plantillas/producto.tpl), fuera del sitemap."""
+    sin_seo = bool(archivo) and not plantilla
+    robots = "noindex, nofollow" if VISTA_PREVIA or sin_seo else "max-image-preview:large"
     js = "".join(f'<script src="{s}" defer></script>' for s in (RECURSOS["corvimet.js"], *scripts))
-    seo = "" if archivo else cabecera_seo(ruta, titulo, descripcion, ld, og_tipo, imagen)
+    seo = "" if sin_seo else cabecera_seo(ruta, titulo, descripcion, ld, og_tipo, imagen)
     html = f"""<!DOCTYPE html>
 <html lang="es-CL">
 <head>
@@ -267,6 +267,21 @@ def texto_busqueda(p: dict) -> str:
     return normalizar(" ".join(partes))
 
 
+# Tarjeta de producto. La misma plantilla sirve al HTML estático y al Worker (_plantillas/tarjeta.tpl,
+# src/plantillas.ts), que la llena con los datos de D1: así un producto nuevo o renombrado se ve igual.
+TARJETA = """<li class="tarjeta" data-slug="{slug}" data-cat="{cat}" data-motor="{motor}" data-cap="{cap}" data-texto="{texto}">
+<a href="{href}">
+<div class="tarjeta-img">{foto_html}</div>
+<p class="tarjeta-tipo">{cat_corto}</p>
+<h3>{nombre}</h3>
+{detalle_html}
+<p class="tarjeta-precio"><span class="precio-valor" data-precio="{slug}">{precio_html}</span>{etiquetas_html}</p>
+</a>
+</li>"""
+SIZES_TARJETA = "(min-width: 1100px) 260px, (min-width: 700px) 30vw, 46vw"
+SIZES_FICHA = "(min-width: 900px) 560px, 100vw"
+
+
 def tarjeta(p: dict, prioridad: bool = False) -> str:
     detalles = []
     if p["capacidad"]:
@@ -274,15 +289,19 @@ def tarjeta(p: dict, prioridad: bool = False) -> str:
     if p["motor"]:
         detalles.append(MOTORES[p["motor"]])
     det = f'<p class="tarjeta-det">{" · ".join(detalles)}</p>' if detalles else ""
-    return f"""<li class="tarjeta" data-slug="{p['slug']}" data-cat="{p['categoria']}" data-motor="{p['motor'] or ''}" data-cap="{p['capacidad'] or ''}" data-texto="{escape(texto_busqueda(p))}">
-<a href="{u('/producto/' + p['slug'] + '/')}">
-<div class="tarjeta-img">{img(p['imagen'], p['nombre'], "(min-width: 1100px) 260px, (min-width: 700px) 30vw, 46vw", max_ancho=768, prioridad=prioridad, foto=p['slug'])}</div>
-<p class="tarjeta-tipo">{escape(CATEGORIAS[p['categoria']]['corto'])}</p>
-<h3>{escape(p['nombre'])}</h3>
-{det}
-<p class="tarjeta-precio"><span class="precio-valor" data-precio="{p['slug']}">{precio(p['precio'])}</span></p>
-</a>
-</li>"""
+    return TARJETA.format(
+        slug=p["slug"], cat=p["categoria"], motor=p["motor"] or "", cap=p["capacidad"] or "",
+        texto=escape(texto_busqueda(p)), href=u("/producto/" + p["slug"] + "/"),
+        foto_html=img(p["imagen"], p["nombre"], SIZES_TARJETA, max_ancho=768, prioridad=prioridad),
+        cat_corto=escape(CATEGORIAS[p["categoria"]]["corto"]), nombre=escape(p["nombre"]), detalle_html=det,
+        precio_html=precio(p["precio"]), etiquetas_html="")
+
+
+def plantilla_tarjeta() -> str:
+    """Tarjeta con marcas {{campo}} (texto) y {{campo_html}} (HTML ya armado) para el Worker."""
+    campos = ("slug", "cat", "motor", "cap", "texto", "href", "foto_html", "cat_corto", "nombre", "detalle_html",
+              "precio_html", "etiquetas_html")
+    return TARJETA.format(**{c: "{{" + c + "}}" for c in campos})
 
 
 def migas(items) -> str:
@@ -313,7 +332,7 @@ def portada():
     cats = "".join(f"""<li><a class="cat" href="{u('/categoria-producto/' + c['slug'] + '/')}">
 <div class="cat-img">{img(c['imagen'], c['nombre'], "(min-width: 900px) 360px, 90vw", max_ancho=768)}</div>
 <div class="cat-txt"><h3>{escape(c['nombre'])}</h3><p>{escape(c['resumen'])}</p>
-<span class="cat-n">{cuantos(c['slug'])} {icono("flecha")}</span></div></a></li>"""
+<span class="cat-n"><span data-cuantos="{c['slug']}">{cuantos(c['slug'])}</span> {icono("flecha")}</span></div></a></li>"""
                    for c in CATALOGO["categorias"])
     destacados = "".join(tarjeta(p) for p in PRODUCTOS if p["destacado"])
     contacto = formulario_contacto()
@@ -360,7 +379,7 @@ def portada():
 <section class="seccion">
 <div class="contenedor">
 <div class="titulo-fila"><h2 class="titulo">Productos destacados</h2><a href="{u('/tienda/')}">Ver todos {icono("flecha")}</a></div>
-<ul class="grilla">{destacados}</ul>
+<ul class="grilla" data-lista="destacados">{destacados}</ul>
 </div>
 </section>
 
@@ -452,7 +471,7 @@ def listado(ruta: str, titulo_h1: str, intro: str, productos, cat_actual: str | 
 <h1 class="titulo-pagina">{escape(titulo_h1)}</h1>
 <p class="intro">{escape(intro)}</p>
 {filtros(cat_actual)}
-<ul class="grilla" id="productos">{tarjetas}</ul>
+<ul class="grilla" id="productos" data-lista="{cat_actual or 'todos'}">{tarjetas}</ul>
 <div class="vacio" id="vacio" hidden><p>No encontramos productos con esos filtros.</p>
 <p><a class="btn btn-wa" href="{wa("Hola, busco un equipo que no encontré en la tienda.")}" target="_blank" rel="noopener noreferrer">{icono("whatsapp")} Pregúntanos por WhatsApp</a></p></div>
 </div>"""
@@ -471,16 +490,23 @@ def tienda():
                 c["slug"], f"{c['nombre']} | Corvimet", cfg.get("descripcion", c["resumen"]))
 
 
-def ficha(p: dict):
-    cat = CATEGORIAS[p["categoria"]]
+def ficha(p: dict, plantilla_worker: bool = False):
+    """plantilla_worker: escribe _plantillas/producto.tpl con marcas {{campo}} en vez de un producto."""
+    if plantilla_worker:
+        cat = {"slug": "{{cat_slug}}", "corto": "{{cat_corto}}", "nombre": "{{cat_nombre}}"}
+        precio_txt, precio_num = "{{precio}}", "{{precio_num}}"
+        precio_vis, etiquetas = "{{precio_html}}", "{{etiquetas_html}}"
+    else:
+        cat = CATEGORIAS[p["categoria"]]
+        precio_txt, precio_num = precio(p["precio"]), p["precio"]
+        precio_vis, etiquetas = precio_txt, ""
     url_final = f"{DOMINIO}/producto/{p['slug']}/"
     plantilla = CONTENIDO["cotizar"]["mensaje"].format(
-        producto=p["nombre"], precio=precio(p["precio"]), cantidad="{cantidad}", url=url_final)
+        producto=p["nombre"], precio=precio_txt, cantidad="{cantidad}", url=url_final)
     mensaje = quote(plantilla).replace("%7Bcantidad%7D", "{cantidad}")
     base_wa = f"https://wa.me/{WHATSAPP}?text="
     def enlace_cotizar(clase: str, texto: str) -> str:
         return (f'<a class="{clase}" href="{base_wa}{mensaje.replace("{cantidad}", "1")}" data-wa="{base_wa}" '
-                f'data-precio-base="{p["precio"]}" '
                 f'data-mensaje="{escape(mensaje)}" target="_blank" rel="noopener noreferrer">{icono("whatsapp")} {texto}</a>')
 
     filas = [("Tipo", p["tipo"]), ("Categoría", cat["nombre"])]
@@ -491,17 +517,21 @@ def ficha(p: dict):
     if p.get("sku"):
         filas.append(("Código", p["sku"]))
     tabla = "".join(f"<tr><th scope=\"row\">{escape(k)}</th><td>{escape(str(v))}</td></tr>" for k, v in filas)
-    relacionados = [x for x in PRODUCTOS if x["categoria"] == p["categoria"] and x["slug"] != p["slug"]]
-    relacionados.sort(key=lambda x: (x["tipo"] != p["tipo"], abs((x["capacidad"] or 0) - (p["capacidad"] or 0))))
-    rel = "".join(tarjeta(x) for x in relacionados[:4])
+    if plantilla_worker:
+        tabla, rel, foto_html = "{{tabla_html}}", "{{relacionados_html}}", "{{foto_html}}"
+    else:
+        relacionados = [x for x in PRODUCTOS if x["categoria"] == p["categoria"] and x["slug"] != p["slug"]]
+        relacionados.sort(key=lambda x: (x["tipo"] != p["tipo"], abs((x["capacidad"] or 0) - (p["capacidad"] or 0))))
+        rel = "".join(tarjeta(x) for x in relacionados[:4])
+        foto_html = img(p['imagen'], p['nombre'], SIZES_FICHA, prioridad=True)
     cuerpo = f"""<div class="contenedor">
 {migas([("/", "Inicio"), ("/categoria-producto/" + cat["slug"] + "/", cat["corto"]), (None, p["nombre"])])}
 <div class="ficha">
-<div class="ficha-foto">{img(p['imagen'], p['nombre'], "(min-width: 900px) 560px, 100vw", prioridad=True, foto=p['slug'])}</div>
+<div class="ficha-foto">{foto_html}</div>
 <div class="ficha-info">
 <p class="antetitulo">{escape(cat['corto'])}</p>
 <h1>{escape(p['nombre'])}</h1>
-<p class="ficha-precio"><span class="precio-valor" data-precio="{p['slug']}">{precio(p['precio'])}</span> <span class="por-unidad">c/u</span></p>
+<p class="ficha-precio"><span class="precio-valor" data-precio="{p['slug']}">{precio_vis}</span>{etiquetas} <span class="por-unidad">c/u</span></p>
 <ul class="sellos"><li>{icono("taller")} Fabricado en Maipú</li><li>{icono("reloj")} 3 a 5 días hábiles</li><li>{icono("camion")} Despacho a todo Chile</li></ul>
 <div class="comprar">
 <div class="cantidad"><label for="cantidad">Cantidad</label>
@@ -516,12 +546,12 @@ def ficha(p: dict):
 <section class="ficha-detalle">
 <div>
 <h2>Descripción</h2>
-<p data-descripcion="{p['slug']}">{escape(p['descripcion'])}</p>
+<p>{escape(p['descripcion'])}</p>
 {por_confirmar('<p class="por-confirmar">[Ficha técnica completa (dimensiones, peso, motor, voltaje) por confirmar con Corvimet.]</p>')}
 </div>
 <div>
 <h2>Características</h2>
-<table class="tabla" data-specs="{p['slug']}">{tabla}</table>
+<table class="tabla">{tabla}</table>
 <div class="entrega"><h3>{icono("camion")} Entrega</h3><p>Fabricación de 3 a 5 días hábiles. Santiago: 1 día hábil. Regiones: por transportista. <a href="{u('/politica-de-entrega/')}">Ver política de entrega</a></p></div>
 </div>
 </section>
@@ -533,13 +563,13 @@ def ficha(p: dict):
 </div>"""
     desc = SEO["paginas"].get(f"/producto/{p['slug']}/", {}).get("descripcion", p["descripcion"])
     ruta = f"/producto/{p['slug']}/"
-    foto = imagen_grande(p["imagen"])
+    foto = "{{imagen}}" if plantilla_worker else imagen_grande(p["imagen"])
     producto = {
         "@type": "Product", "@id": absoluta(ruta) + "#producto", "name": p["nombre"], "description": desc,
         "image": [foto], "url": absoluta(ruta), "sku": p["sku"], "brand": {"@type": "Brand", "name": "Corvimet"},
         "category": cat["nombre"],
         # Se fabrican a pedido y siempre se pueden comprar; Google no admite MadeToOrder.
-        "offers": {"@type": "Offer", "url": absoluta(ruta), "price": p["precio"], "priceCurrency": "CLP",
+        "offers": {"@type": "Offer", "url": absoluta(ruta), "price": precio_num, "priceCurrency": "CLP",
                    "availability": "https://schema.org/InStock",
                    "itemCondition": "https://schema.org/NewCondition",
                    "seller": {"@type": "Organization", "name": "Corvimet", "url": absoluta("/")}},
@@ -547,8 +577,32 @@ def ficha(p: dict):
     if not p.get("sku"):
         del producto["sku"]
     bc = ld_migas([("/", "Inicio"), ("/categoria-producto/" + cat["slug"] + "/", cat["corto"]), (ruta, p["nombre"])])
+    # En la plantilla, el Worker reemplaza el JSON-LD completo (src/plantillas.ts).
     pagina(ruta, f"{p['nombre']} | Corvimet", desc, cuerpo,
-           barra=enlace_cotizar("btn btn-wa", "Cotizar"), ld=(producto, bc), og_tipo="product", imagen=foto)
+           barra=enlace_cotizar("btn btn-wa", "Cotizar"), ld=(producto, bc), og_tipo="product", imagen=foto,
+           archivo=os.path.join("_plantillas", "producto.tpl") if plantilla_worker else None,
+           plantilla=plantilla_worker)
+
+
+def plantillas_worker():
+    """Plantillas que usa el Worker cuando D1 responde (src/plantillas.ts): ficha, tarjeta y un manifiesto con
+    las categorías y los tamaños publicados de las fotos de WordPress (image_base en D1).
+    Se publican en public/_plantillas/, que el Worker no deja ver desde afuera."""
+    marcas = {"slug": "{{slug}}", "nombre": "{{nombre}}", "tipo": "{{tipo}}", "capacidad": None, "motor": None,
+              "sku": None, "descripcion": "{{descripcion}}", "categoria": None}
+    ficha(marcas, plantilla_worker=True)
+    destino = os.path.join(OUT, "_plantillas")
+    with open(os.path.join(destino, "tarjeta.tpl"), "w", encoding="utf-8", newline="\n") as f:
+        f.write(plantilla_tarjeta())
+    bases = {p["imagen"] for p in PRODUCTOS}
+    manifiesto = {
+        "categorias": [{"slug": c["slug"], "nombre": c["nombre"], "corto": c["corto"]} for c in CATALOGO["categorias"]],
+        "imagenes": {b: [list(v) for v in variantes(b)] for b in sorted(bases)},
+        "imagen_defecto": absoluta(SEO["imagen"]),
+        "motores": MOTORES,
+    }
+    with open(os.path.join(destino, "catalogo.json"), "w", encoding="utf-8", newline="\n") as f:
+        json.dump(manifiesto, f, ensure_ascii=False, separators=(",", ":"))
 
 
 def politica():
@@ -613,6 +667,7 @@ def generar():
         ficha(p)
     politica()
     if not VISTA_PREVIA:
+        plantillas_worker()
         no_encontrada()
         retirar_wordpress()
         podar_recursos()
