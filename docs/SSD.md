@@ -116,7 +116,7 @@ Detalle en [01-documentacion-sitio.md](01-documentacion-sitio.md).
 |---|---|
 | RS-01 | CSP estricta: `script-src 'self'` (más `https://challenges.cloudflare.com` para Turnstile y los hosts de Google de RM-06), **sin** `'unsafe-inline'` ni `'unsafe-eval'` en scripts |
 | RS-02 | Ningún `<script>`, `<style>` ni handler `on*` en línea en HTML servido |
-| RS-03 | Sin subrecursos de terceros, salvo Google Maps (iframe), Turnstile (script e iframe, solo en la portada y solo cuando el formulario se acerca a la pantalla), las etiquetas de Google (RM-06) y la redirección a Flow |
+| RS-03 | Sin subrecursos de terceros, salvo Turnstile (script e iframe, solo en la portada y solo cuando el formulario se acerca a la pantalla), las etiquetas de Google (RM-06) y la redirección a Flow |
 | RS-04 | HSTS de 2 años con `includeSubDomains` y `preload` |
 | RS-05 | COOP `same-origin`, CORP `same-origin`, `Origin-Agent-Cluster`, `frame-ancestors 'none'` |
 | RS-06 | Permissions-Policy restrictiva |
@@ -194,7 +194,7 @@ Detalle en [01-documentacion-sitio.md](01-documentacion-sitio.md).
 | Worker | `src/` (desde la etapa 2: `/api/contact`; etapas 4 y 5: el resto) | Rutas, HTMLRewriter, API, Flow, Access |
 | Esquema de BD | `migrations/` (etapa 4) | Migraciones SQL de D1 versionadas |
 | Mantenedor (UI) | `admin/` (etapa 4) | SPA liviana servida como assets bajo `/admin`, sin scripts en línea |
-| Verificación | `tools/verify.py`, `tools/check-browser.mjs`, `test/` | Estática, navegador (Canary) y pruebas del Worker (Vitest con `@cloudflare/vitest-pool-workers`) |
+| Verificación | `tools/verify.py`, `tools/check-browser.mjs`, `test/` | Estática, navegador (Canary) y pruebas del Worker (Vitest con `@cloudflare/vitest-plugin`) |
 | Despliegue | `wrangler.jsonc` | Bindings: assets, D1, R2, cron y variables |
 
 ### 5.4 Decisiones de diseño
@@ -203,9 +203,9 @@ Detalle en [01-documentacion-sitio.md](01-documentacion-sitio.md).
 | D1 | Mirror estático como base (fase 0) | Migrar WordPress | Elimina la superficie de PHP y conserva diseño y URL |
 | D2 | Cloudflare Workers + Static Assets | GitHub Pages, Cloudflare Pages | GitHub Pages no permite cabeceras; Cloudflare recomienda Workers para proyectos nuevos |
 | D3 | Extraer JS y CSS en línea a archivos con nombre por hash | CSP con hashes o nonces | Límite de 2.000 caracteres por línea en `_headers` y más de 600 scripts en línea |
-| D4 | `style-src-attr 'unsafe-inline'` | Eliminar todos los `style=""` | Elementor genera cientos de estilos en atributos; riesgo bajo |
-| D5 | Sin COEP | `require-corp` o `credentialless` | Rompería el iframe de Maps |
-| D6 | Sin Trusted Types (por ahora) | `require-trusted-types-for` | jQuery y Elementor usan `innerHTML`; se reevalúa con el diseño nuevo (etapa 3) |
+| D4 | Sin `style-src-attr` (estilos en atributos bloqueados, desde 2026-12-20) | `style-src-attr 'unsafe-inline'` | Hasta la etapa 3 se permitía porque Elementor generaba cientos de `style=""`; el diseño nuevo no usa ninguno |
+| D5 | Sin COEP | `require-corp` o `credentialless` | El sitio no usa APIs que exijan aislamiento (`SharedArrayBuffer`) y COEP podría bloquear el iframe de Turnstile. El de Maps ya no existe |
+| D6 | Trusted Types obligatorio (desde 2026-12-20): `require-trusted-types-for 'script'; trusted-types corvimet` | Sin Trusted Types, o en Report-Only | El diseño nuevo no usa jQuery ni Elementor ni `innerHTML`. La única política, `corvimet` (en `/assets/corvimet-contacto.js`), solo acepta la URL de Turnstile. Probado en Canary: Turnstile y el envío funcionan, y `innerHTML` y otras políticas se bloquean |
 | D7 | Excluir `/author/` | Copiarlo | Revela el usuario del WordPress real |
 | D8 | Eliminar `wc-cart-fragments`, emojis y speculation rules | Mantenerlos | AJAX sin backend o recursos de terceros |
 | **D9** | **Tienda y mantenedor a medida en Cloudflare** (confirmado por el usuario el 2026-11-18) | WooCommerce completo, WooCommerce headless, Jumpseller o Shopify | Máxima seguridad, sin WordPress que mantener, sin costo de hosting, URL y diseño propios |
@@ -354,7 +354,7 @@ Comprador            Worker                         D1            Flow
 ### 10.1 Cabeceras (`config/_headers`)
 | Cabecera | Valor actual | Amenaza mitigada |
 |---|---|---|
-| Content-Security-Policy | `default-src 'none'; script-src 'self' https://challenges.cloudflare.com; style-src-elem 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; connect-src 'self'; frame-src maps.google.com www.google.com https://challenges.cloudflare.com; form-action 'self'; base-uri 'none'; object-src 'none'; frame-ancestors 'none'; upgrade-insecure-requests` | XSS, inyección, exfiltración, clickjacking |
+| Content-Security-Policy | `default-src 'none'; script-src 'self' https://challenges.cloudflare.com; style-src-elem 'self'; img-src 'self' data:; connect-src 'self'; frame-src https://challenges.cloudflare.com; form-action 'self'; base-uri 'none'; object-src 'none'; frame-ancestors 'none'; require-trusted-types-for 'script'; trusted-types corvimet; upgrade-insecure-requests` | XSS, inyección, exfiltración, clickjacking |
 | Strict-Transport-Security | `max-age=63072000; includeSubDomains; preload` | Downgrade y SSL stripping |
 | X-Content-Type-Options | `nosniff` | MIME sniffing |
 | X-Frame-Options | `DENY` | Clickjacking (navegadores antiguos) |
@@ -367,6 +367,7 @@ Comprador            Worker                         D1            Flow
 **Cambios previstos:**
 - **Etapa 5:** `form-action 'self' https://www.flow.cl` (Chrome aplica `form-action` a las redirecciones posteriores a un POST; en preview, `https://sandbox.flow.cl`).
 - **Etapa 2 (hecho, 2026-12-06):** `https://challenges.cloudflare.com` en `script-src` y `frame-src` para Turnstile en el formulario de contacto. Son los dos únicos valores que exige la [documentación de Turnstile](https://developers.cloudflare.com/turnstile/reference/content-security-policy/); el script se inyecta desde `/assets/corvimet-contacto.js` solo cuando el formulario se acerca a la pantalla.
+- **Etapa 3 (hecho, 2026-12-20):** al dejar de publicar el código de WordPress se quitaron `style-src-attr 'unsafe-inline'`, `font-src`, `media-src`, `manifest-src`, `worker-src` y Google Maps en `frame-src` (el diseño nuevo usa un enlace "Cómo llegar"), y se agregó Trusted Types (D6). Si en la publicación se agregan las etiquetas de Google, hay que comprobar que funcionen con Trusted Types o crearles una política propia.
 - **Publicación:** se agregan los hosts oficiales de Google para GA4 y Ads ([03 §2.2](03-google-correo-migracion.md)).
 - **Respuestas del Worker:** las cabeceras de `_headers` **no** se aplican a lo que genera el código del Worker. El Worker agrega sus cabeceras con un middleware común (`src/cabeceras.ts`): para la API, CSP `default-src 'none'`, HSTS, `nosniff`, COOP, CORP, `X-Robots-Tag: noindex` y `Cache-Control: no-store`.
 
@@ -424,7 +425,6 @@ Requisitos RM-01 a RM-08 (§4.5). Procedimiento, runbook de 10 pasos y CSP de Go
 | Dependencia de una sola persona | Continuidad | Cuenta de Cloudflare a nombre de Corvimet (D14), documentación en el repo y runbooks |
 
 ## 15. Trabajo futuro
-- Trusted Types (Report-Only) cuando el diseño nuevo ya no dependa de jQuery ni de Elementor.
 - Emisión automática de boleta o factura electrónica (SII) integrada al pedido.
 - Comparador de modelos y ficha técnica descargable en PDF generada desde D1.
 - Notificación de pedidos por la API de WhatsApp Business.

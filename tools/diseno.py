@@ -611,6 +611,7 @@ def generar():
     if not VISTA_PREVIA:
         no_encontrada()
         retirar_wordpress()
+        podar_recursos()
         escribir_sitemap()
     print(f"diseño nuevo: {stats['paginas']} páginas en {PREFIJO or '/'}")
 
@@ -640,6 +641,48 @@ def retirar_wordpress():
     for dp, _, files in os.walk(OUT):
         if "index.html" in files and os.path.join(dp, "index.html") not in vistas:
             raise SystemExit(f"diseno.py: página de WordPress sin reemplazo: {os.path.relpath(dp, OUT)}")
+
+
+# Recursos de WordPress (tema, plugins, Elementor, jQuery, fuentes de Google) que ninguna página nueva usa
+RECURSOS_WORDPRESS = ("wp-includes", "wp-admin", "_ext", os.path.join("assets", "inline"),
+                      os.path.join("wp-content", "plugins"), os.path.join("wp-content", "themes"),
+                      os.path.join("wp-content", "uploads", "elementor"),
+                      os.path.join("wp-content", "uploads", "astra-addon"))
+# En uploads solo quedan fotos: se mantienen todas, también las que ya no se usan, para no romper
+# las URL que Google Imágenes ya tiene indexadas (decisión del 2026-12-06)
+FOTOS = (".jpg", ".jpeg", ".png", ".gif", ".webp")
+REF_LOCAL = re.compile(r'''(?:src|href|srcset|content)=["']([^"']+)''')
+
+
+def podar_recursos():
+    """Sin vista previa, deja de publicar el código de WordPress: solo quedan las páginas nuevas,
+    sus recursos (/assets/diseno/ y lo que referencian) y las fotos de /wp-content/uploads/."""
+    antes = sum(len(f) for _, _, f in os.walk(OUT))
+    for rel in RECURSOS_WORDPRESS:
+        ruta = os.path.join(OUT, rel)
+        if os.path.isdir(ruta):
+            shutil.rmtree(ruta)
+    for dp, _, files in os.walk(os.path.join(OUT, "wp-content", "uploads")):
+        for fn in files:
+            if not fn.lower().endswith(FOTOS):
+                os.remove(os.path.join(dp, fn))
+    # /assets/*.css y *.js de la copia de WordPress: se quitan los que ninguna página usa
+    usados = set()
+    for dp, _, files in os.walk(OUT):
+        for fn in files:
+            if fn.endswith(".html"):
+                with open(os.path.join(dp, fn), encoding="utf-8") as f:
+                    for ref in REF_LOCAL.findall(f.read()):
+                        usados.update(r.strip().split(" ")[0] for r in ref.split(","))
+    carpeta = os.path.join(OUT, "assets")
+    for fn in os.listdir(carpeta):
+        if os.path.isfile(os.path.join(carpeta, fn)) and f"/assets/{fn}" not in usados:
+            os.remove(os.path.join(carpeta, fn))
+    for dp, dirs, files in os.walk(OUT, topdown=False):
+        if not dirs and not files and dp != OUT:
+            os.rmdir(dp)
+    despues = sum(len(f) for _, _, f in os.walk(OUT))
+    print(f"recursos de WordPress retirados: {antes - despues} archivos (quedan {despues})")
 
 
 def escribir_sitemap():

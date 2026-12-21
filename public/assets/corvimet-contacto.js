@@ -37,11 +37,21 @@
     });
   }
 
+  // Trusted Types (CSP: require-trusted-types-for 'script'; trusted-types corvimet): la única URL de
+  // script que esta página carga por código es la de Turnstile; cualquier otra se rechaza.
+  var TURNSTILE = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
+  var politica = window.trustedTypes ? window.trustedTypes.createPolicy("corvimet", {
+    createScriptURL: function (url) {
+      if (url !== TURNSTILE) throw new TypeError("URL de script no permitida");
+      return url;
+    }
+  }) : null;
+
   function cargarTurnstile() {
     if (cargando) return;
     cargando = true;
     var s = document.createElement("script");
-    s.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
+    s.src = politica ? politica.createScriptURL(TURNSTILE) : TURNSTILE;
     // Al terminar de cargar, la API ya está lista (turnstile.ready() no admite scripts asíncronos)
     s.addEventListener("load", renderizar);
     s.addEventListener("error", function () {

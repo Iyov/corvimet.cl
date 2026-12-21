@@ -44,8 +44,6 @@ jobs:
           diff -q config/_headers public/_headers
           diff -q config/robots.txt public/robots.txt
           diff -q config/_redirects public/_redirects
-          diff -q config/corvimet.css public/assets/corvimet.css
-          diff -q config/corvimet-cotizar.js public/assets/corvimet-cotizar.js
           diff -q config/corvimet-contacto.js public/assets/corvimet-contacto.js
 
       - name: Verificación estática
