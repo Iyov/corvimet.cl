@@ -1,0 +1,9 @@
+// Solo para migrar la base D1 de las previews (wrangler no lee las bases del bloque "previews"):
+//   npx wrangler d1 migrations apply corvimet-preview --remote -c wrangler.d1-preview.jsonc
+// Debe coincidir con previews.d1_databases de wrangler.jsonc.
+{
+  "name": "prueba",
+  "d1_databases": [
+    { "binding": "DB", "database_name": "corvimet-preview", "database_id": "d7f6bbea-c25f-4a00-b29b-2edaf0d619ee", "migrations_dir": "migrations" }
+  ]
+}

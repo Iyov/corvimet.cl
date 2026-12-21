@@ -3,14 +3,14 @@
   "name": "prueba",
   "main": "src/index.ts",
   "compatibility_date": "2026-11-18",
-  // Sitio estático en public/ (_headers aplica a esas respuestas). El Worker solo atiende /api/*
-  // y agrega sus propias cabeceras de seguridad (src/cabeceras.ts): _headers no se aplica a lo que genera.
+  // Sitio estático en public/ (_headers aplica a esas respuestas). El Worker atiende /api/* (con sus propias
+  // cabeceras, src/cabeceras.ts) y las páginas con precios, a las que agrega los datos vivos de D1 (src/vivo.ts).
   "assets": {
     "directory": "./public/",
     "binding": "ASSETS",
     "not_found_handling": "404-page",
     "html_handling": "auto-trailing-slash",
-    "run_worker_first": ["/api/*"]
+    "run_worker_first": ["/api/*", "/", "/tienda/", "/categoria-producto/*", "/producto/*"]
   },
   "workers_dev": true,
   "observability": { "enabled": true },
@@ -20,8 +20,16 @@
   "vars": {
     "EMAIL_MODE": "simulado",
     "NOTIFY_EMAIL": "corvimet.trompos@gmail.com",
-    "CONTACT_FROM": "no-responder@corvimet.cl"
+    "CONTACT_FROM": "no-responder@corvimet.cl",
+    // Cloudflare Access del mantenedor (equipo de Zero Trust). Falta ACCESS_AUD: hasta crear la aplicación
+    // de Access para /admin y /api/admin, el Worker rechaza toda la API del mantenedor.
+    "ACCESS_TEAM_DOMAIN": "plain-brook-8d73.cloudflareaccess.com"
   },
+  // Catálogo, auditoría y configuración (etapa 4). Migraciones en migrations/:
+  // npx wrangler d1 migrations apply corvimet --remote (y corvimet-preview para las previews).
+  "d1_databases": [
+    { "binding": "DB", "database_name": "corvimet", "database_id": "d8ceda17-6032-4f06-a86b-a0f2b37ec4b5", "migrations_dir": "migrations" }
+  ],
   // Límite de envíos por IP (binding de Rate Limiting; period solo admite 10 o 60 segundos)
   "ratelimits": [
     { "name": "CONTACT_LIMITER", "namespace_id": "1001", "simple": { "limit": 5, "period": 60 } }
@@ -34,8 +42,12 @@
     "vars": {
       "EMAIL_MODE": "simulado",
       "NOTIFY_EMAIL": "corvimet.trompos@gmail.com",
-      "CONTACT_FROM": "no-responder@corvimet.cl"
+      "CONTACT_FROM": "no-responder@corvimet.cl",
+      "ACCESS_TEAM_DOMAIN": "plain-brook-8d73.cloudflareaccess.com"
     },
+    "d1_databases": [
+      { "binding": "DB", "database_name": "corvimet-preview", "database_id": "d7f6bbea-c25f-4a00-b29b-2edaf0d619ee", "migrations_dir": "migrations" }
+    ],
     "ratelimits": [
       { "name": "CONTACT_LIMITER", "namespace_id": "1002", "simple": { "limit": 5, "period": 60 } }
     ]

@@ -2,6 +2,8 @@
 
 export interface Entorno {
 	ASSETS: Fetcher;
+	/** D1: catálogo, auditoría y configuración (migrations/). */
+	DB: D1Database;
 	CONTACT_LIMITER?: RateLimit;
 	/** Binding send_email de Email Service; se agrega al pasar a EMAIL_MODE "real". */
 	EMAIL?: SendEmail;
@@ -10,4 +12,9 @@ export interface Entorno {
 	CONTACT_FROM: string;
 	/** Secreto (wrangler secret put). */
 	TURNSTILE_SECRET?: string;
+	/** Cloudflare Access del mantenedor: dominio del equipo (xxx.cloudflareaccess.com) y AUD de la aplicación. */
+	ACCESS_TEAM_DOMAIN?: string;
+	ACCESS_AUD?: string;
+	/** Solo en .dev.vars: entra al mantenedor sin Access, y únicamente en localhost. */
+	ADMIN_DEV_EMAIL?: string;
 }

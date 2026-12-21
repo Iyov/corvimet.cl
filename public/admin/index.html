@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Mantenedor | Corvimet</title>
+<link rel="stylesheet" href="/admin/admin.css">
+<script src="/admin/admin.js" defer></script>
+</head>
+<body>
+<header class="barra">
+<strong>Corvimet · Mantenedor</strong>
+<span id="usuario" class="usuario"></span>
+</header>
+<nav class="pestanas" aria-label="Secciones">
+<button type="button" data-pestana="productos" aria-pressed="true">Productos</button>
+<button type="button" data-pestana="historial" aria-pressed="false">Historial</button>
+<a href="/" target="_blank" rel="noopener">Ver el sitio</a>
+</nav>
+<main>
+<p id="aviso" class="aviso" role="status" aria-live="polite" hidden></p>
+
+<section id="productos" aria-labelledby="t-productos">
+<h1 id="t-productos">Productos</h1>
+<label class="buscar">Buscar <input id="buscar" type="search" placeholder="Nombre o categoría" autocomplete="off"></label>
+<div class="tabla-envoltura"><table class="lista">
+<thead><tr><th scope="col">Producto</th><th scope="col">Precio hoy</th><th scope="col">Estado</th></tr></thead>
+<tbody id="lista"></tbody>
+</table></div>
+</section>
+
+<section id="editor" aria-labelledby="t-editor" hidden>
+<p><button type="button" id="volver" class="enlace">← Volver a la lista</button></p>
+<h1 id="t-editor">Editar</h1>
+<form id="formulario" novalidate>
+<fieldset>
+<legend>Precio</legend>
+<label>Precio normal (CLP) <input name="precio" type="number" min="1" step="1" inputmode="numeric" required></label>
+</fieldset>
+<fieldset>
+<legend>Oferta programada <small>(hora de Chile)</small></legend>
+<label>Precio de oferta (CLP) <input name="oferta_precio" type="number" min="1" step="1" inputmode="numeric" placeholder="Vacío = sin oferta"></label>
+<label>Desde <input name="oferta_desde" type="datetime-local"></label>
+<label>Hasta <input name="oferta_hasta" type="datetime-local"></label>
+<button type="button" id="quitar-oferta" class="enlace">Quitar la oferta</button>
+</fieldset>
+<fieldset>
+<legend>Vista previa</legend>
+<p class="previa"><span id="previa-precio"></span></p>
+<p id="previa-texto" class="nota"></p>
+</fieldset>
+<fieldset>
+<legend>Publicación</legend>
+<label class="casilla"><input name="visible" type="checkbox"> Visible en el sitio</label>
+<label class="casilla"><input name="agotado" type="checkbox"> Agotado</label>
+</fieldset>
+<fieldset>
+<legend>Descripción</legend>
+<label>Texto de la ficha <textarea name="descripcion" rows="5" maxlength="1000"></textarea></label>
+</fieldset>
+<fieldset>
+<legend>Ficha técnica</legend>
+<p class="nota">Se agrega a la tabla de características (por ejemplo: Potencia · 1 HP).</p>
+<div id="specs"></div>
+<button type="button" id="agregar-spec" class="secundario">Agregar fila</button>
+</fieldset>
+<div class="acciones">
+<button type="submit" class="principal">Guardar cambios</button>
+<a id="ver-producto" href="/" target="_blank" rel="noopener">Ver en el sitio</a>
+</div>
+</form>
+</section>
+
+<section id="historial" aria-labelledby="t-historial" hidden>
+<h1 id="t-historial">Historial de cambios</h1>
+<div class="tabla-envoltura"><table class="lista">
+<thead><tr><th scope="col">Cuándo</th><th scope="col">Quién</th><th scope="col">Producto</th><th scope="col">Qué</th><th scope="col">Antes</th><th scope="col">Después</th></tr></thead>
+<tbody id="lista-historial"></tbody>
+</table></div>
+</section>
+</main>
+</body>
+</html>

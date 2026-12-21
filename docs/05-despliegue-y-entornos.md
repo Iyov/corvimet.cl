@@ -40,24 +40,23 @@ PC del desarrollador ──git push──► GitHub (Iyov/corvimet.cl) ──Wor
 4. En GitHub, mantener la protección de `main`: PR con el check `verify` en verde.
 
 ### 3.3 Recursos (etapa 4 en adelante)
+Creados el 2026-12-21 en la cuenta de Corvimet (región `enam`; D1 no ofrece Sudamérica):
+
+| Recurso | Nombre | ID | Uso |
+|---|---|---|---|
+| D1 | `corvimet` | `d8ceda17-6032-4f06-a86b-a0f2b37ec4b5` | Producción (`d1_databases` de `wrangler.jsonc`) |
+| D1 | `corvimet-preview` | `d7f6bbea-c25f-4a00-b29b-2edaf0d619ee` | Previews de ramas y PR (`previews.d1_databases`) |
+| R2 | `corvimet-media` | por crear | Fotos subidas desde el mantenedor (siguiente PR de la etapa 4) |
+
 ```bash
-npx wrangler d1 create corvimet-db            # copiar el database_id a wrangler.jsonc
-npx wrangler d1 create corvimet-db-preview
-npx wrangler r2 bucket create corvimet-media
-npx wrangler d1 migrations apply corvimet-db-preview --remote
+# Migraciones (las aplicadas no se editan: siempre una nueva en migrations/)
+npx wrangler d1 migrations apply corvimet --local                                     # local (wrangler dev)
+npx wrangler d1 migrations apply corvimet-preview --remote -c wrangler.d1-preview.jsonc
+npx wrangler d1 migrations apply corvimet --remote                                    # producción
 ```
-Bindings en `wrangler.jsonc` (ejemplo, se completa en la etapa 4):
-```jsonc
-{
-  "main": "src/index.ts",
-  "assets": { "directory": "./public/", "binding": "ASSETS", "not_found_handling": "404-page", "html_handling": "auto-trailing-slash" },
-  "d1_databases": [{ "binding": "DB", "database_name": "corvimet-db", "database_id": "<id>", "migrations_dir": "migrations" }],
-  "r2_buckets": [{ "binding": "MEDIA", "bucket_name": "corvimet-media" }],
-  "triggers": { "crons": ["*/5 * * * *"] },
-  "vars": { "FLOW_API_BASE": "https://www.flow.cl/api", "NOTIFY_EMAIL": "<correo de avisos>" },
-  "env": { "preview": { "vars": { "FLOW_API_BASE": "https://sandbox.flow.cl/api" } } }
-}
-```
+`wrangler.d1-preview.jsonc` existe solo porque wrangler no lee las bases del bloque `previews`.
+
+La carga inicial (`migrations/0002_semilla.sql`) salió de `config/catalogo.json` con `tools/semilla.py`. Desde entonces, **el precio, la oferta, el estado, la descripción y la ficha técnica vigentes están en D1**. `catalogo.json` sigue generando el HTML estático, que se usa como respaldo si D1 falla.
 
 ### 3.4 Secretos (nunca en el repo)
 ```bash
@@ -77,10 +76,15 @@ npx wrangler preview secret put TURNSTILE_SECRET --name <rama>      # para una p
 - Local: archivo `.dev.vars` (en `.gitignore`).
 
 ### 3.5 Cloudflare Access (mantenedor y preview)
-1. Zero Trust → Access → Applications → **Self-hosted**.
-2. Aplicación "Mantenedor": dominio `corvimet.cl`, rutas `/admin*` y `/api/admin*`. Política **Allow** para la lista de correos de los administradores. Método: One-time PIN (o Google).
-3. Previews: hoy sin Access (decisión del cliente). Si se necesita, en el worker, Access → "Solo previsualizaciones".
-4. Copiar el **AUD** y el **team domain** a las variables `ACCESS_AUD` y `ACCESS_TEAM_DOMAIN`; el Worker valida el JWT.
+1. Zero Trust (equipo `plain-brook-8d73`) → Access → Applications → **Self-hosted**.
+2. Aplicación "Mantenedor":
+   - **Rutas:** `/admin` y `/api/admin`, con sus subrutas. En prueba, en el hostname `prueba.corvimet.workers.dev`; al publicar, en `corvimet.cl`. Para las previews, los mismos caminos en `*-prueba.corvimet.workers.dev`.
+   - **Política:** Allow para la lista de correos de los administradores.
+   - **Método:** One-time PIN o Google.
+3. Copiar el **Application Audience (AUD) Tag** a `ACCESS_AUD`, en `vars` y `previews.vars` de `wrangler.jsonc`. `ACCESS_TEAM_DOMAIN` ya es `plain-brook-8d73.cloudflareaccess.com`.
+4. El Worker valida el JWT en cada `/api/admin/*` (firma, `aud`, `iss`, vencimiento). **Sin `ACCESS_AUD` rechaza toda la API del mantenedor**: es lo que pasa hasta crear la aplicación.
+5. Local: `ADMIN_DEV_EMAIL=<correo>` en `.dev.vars` entra sin Access, solo en `localhost`. `verify.py` falla si esa variable aparece en `wrangler.jsonc`.
+6. El resto del sitio sigue sin Access (decisión del cliente). Si se necesita en las previews: en el worker, Access → "Solo previsualizaciones".
 
 ## 4. Flujo diario de trabajo
 1. `git switch -c etapa-2/fichas`
@@ -91,10 +95,7 @@ npx wrangler preview secret put TURNSTILE_SECRET --name <rama>      # para una p
 6. Merge a `main`, que **despliega a producción**.
 7. Si algo falla: Workers → Deployments → **Rollback** a la versión anterior (o `npx wrangler rollback`).
 
-Migraciones de D1: aplicar en preview, probar, y aplicar en producción **antes** del merge que las necesita:
-```bash
-npx wrangler d1 migrations apply corvimet-db --remote
-```
+Migraciones de D1: aplicar en preview, probar, y aplicar en producción **antes** del merge que las necesita (comandos en §3.3).
 
 ## 5. Paso a producción con el dominio (una vez, al final)
 Resumen; el runbook completo de 10 pasos, con correo y SEO, está en [03 §4](03-google-correo-migracion.md).

@@ -45,6 +45,7 @@ jobs:
           diff -q config/robots.txt public/robots.txt
           diff -q config/_redirects public/_redirects
           diff -q config/corvimet-contacto.js public/assets/corvimet-contacto.js
+          diff -r config/admin public/admin
 
       - name: Verificación estática
         run: python tools/verify.py

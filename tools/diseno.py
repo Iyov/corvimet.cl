@@ -271,13 +271,13 @@ def tarjeta(p: dict, prioridad: bool = False) -> str:
     if p["motor"]:
         detalles.append(MOTORES[p["motor"]])
     det = f'<p class="tarjeta-det">{" · ".join(detalles)}</p>' if detalles else ""
-    return f"""<li class="tarjeta" data-cat="{p['categoria']}" data-motor="{p['motor'] or ''}" data-cap="{p['capacidad'] or ''}" data-texto="{escape(texto_busqueda(p))}">
+    return f"""<li class="tarjeta" data-slug="{p['slug']}" data-cat="{p['categoria']}" data-motor="{p['motor'] or ''}" data-cap="{p['capacidad'] or ''}" data-texto="{escape(texto_busqueda(p))}">
 <a href="{u('/producto/' + p['slug'] + '/')}">
 <div class="tarjeta-img">{img(p['imagen'], p['nombre'], "(min-width: 1100px) 260px, (min-width: 700px) 30vw, 46vw", max_ancho=768, prioridad=prioridad)}</div>
 <p class="tarjeta-tipo">{escape(CATEGORIAS[p['categoria']]['corto'])}</p>
 <h3>{escape(p['nombre'])}</h3>
 {det}
-<p class="tarjeta-precio">{precio(p['precio'])}</p>
+<p class="tarjeta-precio"><span class="precio-valor" data-precio="{p['slug']}">{precio(p['precio'])}</span></p>
 </a>
 </li>"""
 
@@ -477,6 +477,7 @@ def ficha(p: dict):
     base_wa = f"https://wa.me/{WHATSAPP}?text="
     def enlace_cotizar(clase: str, texto: str) -> str:
         return (f'<a class="{clase}" href="{base_wa}{mensaje.replace("{cantidad}", "1")}" data-wa="{base_wa}" '
+                f'data-precio-base="{p["precio"]}" '
                 f'data-mensaje="{escape(mensaje)}" target="_blank" rel="noopener noreferrer">{icono("whatsapp")} {texto}</a>')
 
     filas = [("Tipo", p["tipo"]), ("Categoría", cat["nombre"])]
@@ -497,7 +498,7 @@ def ficha(p: dict):
 <div class="ficha-info">
 <p class="antetitulo">{escape(cat['corto'])}</p>
 <h1>{escape(p['nombre'])}</h1>
-<p class="ficha-precio">{precio(p['precio'])} <span>c/u</span></p>
+<p class="ficha-precio"><span class="precio-valor" data-precio="{p['slug']}">{precio(p['precio'])}</span> <span class="por-unidad">c/u</span></p>
 <ul class="sellos"><li>{icono("taller")} Fabricado en Maipú</li><li>{icono("reloj")} 3 a 5 días hábiles</li><li>{icono("camion")} Despacho a todo Chile</li></ul>
 <div class="comprar">
 <div class="cantidad"><label for="cantidad">Cantidad</label>
@@ -512,12 +513,12 @@ def ficha(p: dict):
 <section class="ficha-detalle">
 <div>
 <h2>Descripción</h2>
-<p>{escape(p['descripcion'])}</p>
+<p data-descripcion="{p['slug']}">{escape(p['descripcion'])}</p>
 {por_confirmar('<p class="por-confirmar">[Ficha técnica completa (dimensiones, peso, motor, voltaje) por confirmar con Corvimet.]</p>')}
 </div>
 <div>
 <h2>Características</h2>
-<table class="tabla">{tabla}</table>
+<table class="tabla" data-specs="{p['slug']}">{tabla}</table>
 <div class="entrega"><h3>{icono("camion")} Entrega</h3><p>Fabricación de 3 a 5 días hábiles. Santiago: 1 día hábil. Regiones: por transportista. <a href="{u('/politica-de-entrega/')}">Ver política de entrega</a></p></div>
 </div>
 </section>
