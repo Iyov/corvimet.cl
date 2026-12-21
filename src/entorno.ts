@@ -4,6 +4,8 @@ export interface Entorno {
 	ASSETS: Fetcher;
 	/** D1: catálogo, auditoría y configuración (migrations/). */
 	DB: D1Database;
+	/** R2: fotos subidas desde el mantenedor, servidas en /media/*. */
+	MEDIA: R2Bucket;
 	CONTACT_LIMITER?: RateLimit;
 	/** Binding send_email de Email Service; se agrega al pasar a EMAIL_MODE "real". */
 	EMAIL?: SendEmail;

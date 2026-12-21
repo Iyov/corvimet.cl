@@ -46,7 +46,16 @@ Creados el 2026-12-21 en la cuenta de Corvimet (región `enam`; D1 no ofrece Sud
 |---|---|---|---|
 | D1 | `corvimet` | `d8ceda17-6032-4f06-a86b-a0f2b37ec4b5` | Producción (`d1_databases` de `wrangler.jsonc`) |
 | D1 | `corvimet-preview` | `d7f6bbea-c25f-4a00-b29b-2edaf0d619ee` | Previews de ramas y PR (`previews.d1_databases`) |
-| R2 | `corvimet-media` | por crear | Fotos subidas desde el mantenedor (siguiente PR de la etapa 4) |
+| R2 | `corvimet-media` | **por crear** | Fotos de producción (binding `MEDIA`) |
+| R2 | `corvimet-media-preview` | **por crear** | Fotos de las previews (`previews.r2_buckets`) |
+
+R2 no se pudo crear desde wrangler (`Please enable R2 through the Cloudflare Dashboard. [code: 10042]`): primero hay que activarlo en el panel (R2 → Comprar R2 / Activar), lo que puede pedir un medio de pago aunque el uso quede dentro del plan gratuito. Después:
+
+```bash
+npx wrangler r2 bucket create corvimet-media
+npx wrangler r2 bucket create corvimet-media-preview
+```
+Sin los buckets, el despliegue falla: no unir la rama de fotos antes de crearlos.
 
 ```bash
 # Migraciones (las aplicadas no se editan: siempre una nueva en migrations/)

@@ -5,12 +5,14 @@ import { type Admin, validarAccess } from "./access";
 import { json } from "./cabeceras";
 import { especificaciones, listarProductos, obtenerProducto, type Producto } from "./catalogo";
 import type { Entorno } from "./entorno";
+import { borrarFoto, editarFoto, fotosDe, subirFoto, vistaFoto } from "./fotos";
 import { chileAUtc, precioVigente, utcAChile } from "./precio";
 
 const TAMANO_MAXIMO = 32 * 1024;
 const PRECIO_MAXIMO = 100_000_000;
 const CONTROL = /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/;
 const RUTA_PRODUCTO = /^\/api\/admin\/productos\/([a-z0-9-]{1,80})$/;
+const RUTA_FOTOS = /^\/api\/admin\/productos\/([a-z0-9-]{1,80})\/fotos(?:\/(\d{1,9}))?$/;
 
 function vista(p: Producto) {
 	const v = precioVigente(p);
@@ -205,7 +207,9 @@ export async function manejarAdmin(request: Request, env: Entorno): Promise<Resp
 		const origen = request.headers.get("Origin");
 		if (!origen || origen !== url.origin) return json({ ok: false, error: "origen" }, 403);
 		const tipo = (request.headers.get("Content-Type") ?? "").split(";")[0].trim().toLowerCase();
-		if (tipo !== "application/json") return json({ ok: false, error: "tipo" }, 415);
+		const subida = request.method === "POST" && RUTA_FOTOS.test(url.pathname);
+		const esperado = subida ? "multipart/form-data" : "application/json";
+		if (request.method !== "DELETE" && tipo !== esperado) return json({ ok: false, error: "tipo" }, 415);
 	}
 
 	if (url.pathname === "/api/admin/yo" && request.method === "GET") {
@@ -222,7 +226,14 @@ export async function manejarAdmin(request: Request, env: Entorno): Promise<Resp
 		const actual = await obtenerProducto(env.DB, m[1]);
 		if (!actual) return json({ ok: false, error: "no_encontrado" }, 404);
 		if (request.method === "GET") {
-			return json({ ok: true, producto: { ...vista(actual), especificaciones: await especificaciones(env.DB, actual.id) } });
+			return json({
+				ok: true,
+				producto: {
+					...vista(actual),
+					especificaciones: await especificaciones(env.DB, actual.id),
+					fotos: (await fotosDe(env.DB, actual.id)).map(vistaFoto),
+				},
+			});
 		}
 		if (request.method === "PATCH") {
 			let cuerpo: unknown;
@@ -243,6 +254,28 @@ export async function manejarAdmin(request: Request, env: Entorno): Promise<Resp
 			});
 		}
 		return json({ ok: false, error: "metodo" }, 405, { Allow: "GET, PATCH" });
+	}
+
+	const f = RUTA_FOTOS.exec(url.pathname);
+	if (f) {
+		const producto = await obtenerProducto(env.DB, f[1]);
+		if (!producto) return json({ ok: false, error: "no_encontrado" }, 404);
+		const id = f[2] ? Number(f[2]) : null;
+		if (id === null && request.method === "GET") {
+			return json({ ok: true, fotos: (await fotosDe(env.DB, producto.id)).map(vistaFoto) });
+		}
+		if (id === null && request.method === "POST") return subirFoto(request, env, admin, producto);
+		if (id !== null && request.method === "PATCH") {
+			let cuerpo: unknown;
+			try {
+				cuerpo = await leerJson(request);
+			} catch (e) {
+				return json({ ok: false, error: e instanceof RangeError ? "tamano" : "datos" }, e instanceof RangeError ? 413 : 400);
+			}
+			return editarFoto(cuerpo, env, admin, producto, id);
+		}
+		if (id !== null && request.method === "DELETE") return borrarFoto(env, admin, producto, id);
+		return json({ ok: false, error: "metodo" }, 405, { Allow: id === null ? "GET, POST" : "PATCH, DELETE" });
 	}
 
 	if (url.pathname === "/api/admin/historial" && request.method === "GET") {
