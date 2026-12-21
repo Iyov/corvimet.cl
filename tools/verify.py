@@ -9,7 +9,7 @@ from urllib.parse import urlsplit, unquote
 from bs4 import BeautifulSoup
 
 ROOT = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "public")
-ALLOWED_FRAMES = ("https://maps.google.com/", "https://www.google.com/")
+ALLOWED_FRAMES = ()  # el único iframe (Turnstile) lo crea su script; no hay iframes en el HTML
 REQUIRED_HEADERS = ("Content-Security-Policy", "Strict-Transport-Security", "X-Content-Type-Options",
                     "Referrer-Policy", "Permissions-Policy", "Cross-Origin-Opener-Policy",
                     "X-Frame-Options")
@@ -48,8 +48,10 @@ def check_headers():
         if f"{h}:" not in text:
             err(f"_headers: falta {h}")
     csp = re.search(r"Content-Security-Policy:(.*)", text)
-    if csp and "'unsafe-inline'" in csp.group(1).replace("style-src-attr 'unsafe-inline'", ""):
-        err("CSP: 'unsafe-inline' fuera de style-src-attr")
+    if csp and "'unsafe-inline'" in csp.group(1):
+        err("CSP: contiene 'unsafe-inline'")
+    if csp and "require-trusted-types-for 'script'" not in csp.group(1):
+        err("CSP: falta require-trusted-types-for 'script' (SSD D6)")
     if csp and "'unsafe-eval'" in csp.group(1):
         err("CSP: contiene 'unsafe-eval'")
 

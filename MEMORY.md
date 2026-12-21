@@ -2,7 +2,7 @@
 
 Registro de decisiones, estado y aprendizajes. Las entradas nuevas van arriba.
 
-## Estado actual (2026-12-13)
+## Estado actual (2026-12-20)
 - Etapa 3: diseño nuevo **aprobado** por Patricio (WhatsApp, 2026-12-13) y publicado en la raíz de prueba; las páginas de WordPress ya no se publican. El cliente confirmó que entregará las fichas técnicas, fotos, IVA, uso de las unidades motrices y motores del trompo Eco y la placa (datos aún no recibidos). Patricio autorizó pedir a Camilo los accesos de NIC Chile y cPanelHost.
 - Etapa 1 terminada (PR #5 a #10). Etapa 2 publicada en https://prueba.corvimet.workers.dev salvo lo que depende del cliente (PR #12 a #17): cotizar por WhatsApp, SEO on-page, WebP y formulario simulado. Informe N.º 3 y planilla de fichas técnicas listos para enviar; a la espera de las fichas, IVA, unidades motrices, accesos NIC Chile/cPanelHost y aprobación de Workers Paid.
 - `main` protegida con un ruleset (PR obligatorio y check `verify`); cada PR se aprueba en cuanto pasan los checks.
@@ -34,7 +34,7 @@ Propuesta **aprobada** por Patricio y Giselle el 2026-11-28. Se avanza una tarea
   - [x] Auditoría de velocidad en el celular (2026-12-12; CDP con 4G lenta y CPU ×4, mediana de 3, en la URL de la rama): portada nueva LCP 1,5 s, FCP 1,4 s, CLS 0, TBT 0, 138 KB en 9 peticiones (actual: LCP 8,3 s, 1,5 MB en 108); tienda LCP 0,9 s; ficha LCP 1,0 s. Contrastes WCAG AA en todos los colores del diseño
   - [x] Aprobado por Patricio (2026-12-13). `PREFIJO = ""`, `VISTA_PREVIA = False`: 24 páginas en las mismas URL con su propio canonical, Open Graph y JSON-LD (`Product`, `BreadcrumbList`, `LocalBusiness` + `WebSite`), `sitemap.xml` (24 URL) y 404 nueva desde `diseno.py`. Sin `[Por confirmar…]` en lo publicado (garantía, obras y ficha técnica se ocultan hasta tener los datos). 301: `/nuevo/*` → raíz, `/carrito/` y `/tienda/page/*` → `/tienda/`
   - [ ] Pendientes del cliente para completar el diseño: garantía, fotos de obras y clientes, fichas técnicas, enlaces de Facebook e Instagram
-  - [ ] Reevaluar Trusted Types (SSD D6) y dejar de publicar los scripts y estilos de WordPress que ya no usa ninguna página (`/assets/inline/`, `/wp-includes/`, plugins)
+  - [x] Código de WordPress retirado y CSP endurecida (2026-12-20): `podar_recursos()` en `diseno.py` quita `wp-includes`, `wp-admin`, `_ext`, `assets/inline`, plugins, tema, CSS de Elementor/Astra y `/assets/*` sin uso (313 archivos; `public/` de 40 a 28 MB). Quedan todas las fotos de `/wp-content/uploads/`. CSP sin `style-src-attr 'unsafe-inline'`, sin Maps y con Trusted Types obligatorio (SSD D4–D6); `verify.py` exige Trusted Types y rechaza cualquier `'unsafe-inline'`
 - [ ] Etapa 4: mantenedor (Worker + D1 + R2 + Access)
 - [ ] Etapa 5: tienda con Flow
 - [ ] Publicación: Google, DNS/NIC Chile, correo, seguimiento SEO 8 semanas
@@ -66,6 +66,8 @@ Propuesta **aprobada** por Patricio y Giselle el 2026-11-28. Se avanza una tarea
 ## Decisiones
 | Fecha | Decisión | Motivo |
 |---|---|---|
+| 2026-12-20 | Trusted Types obligatorio con una sola política (`corvimet`, solo la URL de Turnstile) y sin `style-src-attr 'unsafe-inline'` (reemplaza "Sin COEP ni Trusted Types" del 2026-11-18; COEP sigue fuera) | El diseño nuevo no usa jQuery, Elementor, `innerHTML` ni `style=""`; probado en Canary con Turnstile y el envío del formulario |
+| 2026-12-20 | Al retirar WordPress se mantienen **todas** las fotos de `/wp-content/uploads/`, también las que ya no se usan | No romper URL indexadas en Google Imágenes ni los `og:image` |
 | 2026-12-13 | Al publicar el diseño nuevo, `diseno.py` genera el SEO (antes `seo_pass` sobre el HTML de WordPress) y el sitemap; si queda alguna página de WordPress sin reemplazo, el build falla. Lo no confirmado por el cliente se oculta (no se publica `[Por confirmar…]`) | Las páginas nuevas reemplazan a las de WordPress en las mismas URL sin perder el SEO; nunca publicar datos sin confirmar |
 | 2026-12-12 | CSS y JS del diseño con la huella del contenido en el nombre (`corvimet.<huella>.css`) y `/assets/diseno/*` inmutable por 1 año. Foto de portada con `<picture>` solo como dirección de arte (recorte 2:1 en el celular, vertical en el escritorio); sigue siendo solo WebP | En el celular se descargaban 110 KB de una foto vertical mostrada recortada; el CSS y el JS se revalidaban en cada visita |
 | 2026-12-12 | Etapa 3 con HTML propio generado desde datos (`config/catalogo.json` → `tools/diseno.py`), no un retoque del HTML de Elementor. Vista previa en `/nuevo/` hasta la aprobación | Cumplir "menos JS y tipografías" y dejar el catálogo listo para pasar a D1 en la etapa 4; el cliente compara sin riesgo para el sitio actual |
