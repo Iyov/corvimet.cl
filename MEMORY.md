@@ -2,7 +2,8 @@
 
 Registro de decisiones, estado y aprendizajes. Las entradas nuevas van arriba.
 
-## Estado actual (2026-12-07)
+## Estado actual (2026-12-13)
+- Etapa 3: diseño nuevo **aprobado** por Patricio (WhatsApp, 2026-12-13) y publicado en la raíz de prueba; las páginas de WordPress ya no se publican. El cliente confirmó que entregará las fichas técnicas, fotos, IVA, uso de las unidades motrices y motores del trompo Eco y la placa (datos aún no recibidos). Patricio autorizó pedir a Camilo los accesos de NIC Chile y cPanelHost.
 - Etapa 1 terminada (PR #5 a #10). Etapa 2 publicada en https://prueba.corvimet.workers.dev salvo lo que depende del cliente (PR #12 a #17): cotizar por WhatsApp, SEO on-page, WebP y formulario simulado. Informe N.º 3 y planilla de fichas técnicas listos para enviar; a la espera de las fichas, IVA, unidades motrices, accesos NIC Chile/cPanelHost y aprobación de Workers Paid.
 - `main` protegida con un ruleset (PR obligatorio y check `verify`); cada PR se aprueba en cuanto pasan los checks.
 
@@ -11,6 +12,7 @@ Propuesta **aprobada** por Patricio y Giselle el 2026-11-28. Se avanza una tarea
 - [x] Informe de avance N.º 1 (`entregables/Corvimet.cl-Informe-Avance-01-FB`)
 - [x] Informe de avance N.º 2: etapa 1 terminada, con antes y después (`entregables/Corvimet.cl-Informe-Avance-02-FB`; actualizado con los plazos de entrega)
 - [x] Informe de avance N.º 3: etapa 2 en curso, con el pedido al cliente (`entregables/Corvimet.cl-Informe-Avance-03-FB`) y la planilla `entregables/Corvimet.cl-Fichas-Tecnicas-FB.xlsx` (2026-12-07)
+- [x] Informe de avance N.º 4: propuesta de diseño de la etapa 3 en `/nuevo/`, con capturas en el celular y lo que falta del cliente (`entregables/Corvimet.cl-Informe-Avance-04-FB` y el borrador del correo `Corvimet.cl-Correo-Avance-04-FB.md`, 2026-12-12)
 - [x] Cuenta de Cloudflare a nombre de Corvimet creada el 2026-11-28 (D14; correo del negocio fuera del repo); `wrangler login` hecho
 - [x] Subdominio `corvimet.workers.dev`; worker renombrado a `prueba` → `https://prueba.corvimet.workers.dev` (pública, con noindex); Zero Trust Free (equipo `plain-brook-8d73`); Access del worker **desactivado** a pedido del usuario: principal y previews (`<rama>-prueba.corvimet.workers.dev`) públicas con noindex; Workers Builds conectado a `Iyov/corvimet.cl` (`main`, sin build, `npx wrangler deploy`, previews activadas; app de GitHub instalada solo en este repo)
 - [ ] **En la publicación:** proteger `/admin*` con su propia app de Access; evaluar renombrar el worker (hoy `prueba`) antes de asignarle corvimet.cl
@@ -22,12 +24,17 @@ Propuesta **aprobada** por Patricio y Giselle el 2026-11-28. Se avanza una tarea
   - [x] Mapa con la dirección real (Cam. Los Talaveras 46, Maipú) y bloque de dirección, teléfono/WhatsApp y horario (L–J 8:30–17:00, V 8:30–15:00) en Contacto
 - [ ] **En curso:** Etapa 2: fichas técnicas, fotos, "Cotizar por WhatsApp", formulario con Turnstile, SEO on-page
   - [x] "Cotizar por WhatsApp" en las 18 fichas (2026-12-06): enlace `wa.me` con producto, precio, cantidad y URL; funciona sin JS (cantidad 1) y `/assets/corvimet-cotizar.js` actualiza la cantidad. Config en `contenido.json` → `cotizar`
-  - [x] SEO on-page (2026-12-06): `config/seo.json` + `seo_pass()` en `harden.py`: título, descripción, canonical y Open Graph absolutos con `https://corvimet.cl`, JSON-LD (`Product`, `BreadcrumbList`, `LocalBusiness` + `WebSite` en la portada), H1 oculto en la portada, 131 `alt`, `sitemap.xml` (25 URL, en robots.txt) y 301 de `/wp-sitemap.xml`. `/politica-de-entrega/` ya no hereda el `noindex` del carrito. **Pendiente:** pasar la prueba de resultados enriquecidos sobre la URL de prueba; las descripciones son provisionales hasta las fichas del cliente
+  - [x] SEO on-page (2026-12-06): `config/seo.json` + `seo_pass()` en `harden.py`: título, descripción, canonical y Open Graph absolutos con `https://corvimet.cl`, JSON-LD (`Product`, `BreadcrumbList`, `LocalBusiness` + `WebSite` en la portada), H1 oculto en la portada, 131 `alt`, `sitemap.xml` (25 URL, en robots.txt) y 301 de `/wp-sitemap.xml`. `/politica-de-entrega/` ya no hereda el `noindex` del carrito. Prueba de resultados enriquecidos pasada (2026-12-13): ficha con Product (fragmentos de productos y fichas de comerciantes) y BreadcrumbList válidos; portada con LocalBusiness y Organization válidos (`priceRange` calculado desde `config/catalogo.json`). Avisos opcionales que esperan al cliente: `review`/`aggregateRating` (no hay reseñas reales; no se inventan), `shippingDetails` (costos de despacho) y `hasMerchantReturnPolicy` (devoluciones). El "no se pudo rastrear" es por el `noindex` intencional de workers.dev. Las descripciones son provisionales hasta las fichas del cliente
   - [x] Fotos a WebP (2026-12-06): `optimizar_imagenes()` en `harden.py` (Pillow, calidad 80, caché en `.cache/imagenes/`). 206 fotos: 18,5 → 5,7 MB. Las que están en `srcset` mantienen su tamaño; fondos, zoom y galería a 1920 px como máximo. Imágenes de la portada: 3,4 → 0,6 MB; fichas: 0,26–0,64 → 0,07–0,22 MB
   - [x] Formulario con Turnstile, envío **simulado** (2026-12-06): Worker `src/` con `/api/contact` (Origin, 16 KB, rate limit 5/min por IP, campo trampa, Turnstile, aviso + confirmación). `EMAIL_MODE: "simulado"`; el sitio avisa que es de prueba. Turnstile con claves de prueba públicas (secreto `TURNSTILE_SECRET` de prueba cargado en producción, en la base de previews y en la preview de la rama, 2026-12-07). 24 pruebas con `@cloudflare/vitest-plugin`
   - [ ] Correo real: `corvimet.cl` en Cloudflare DNS → Email Service → binding `EMAIL` + `EMAIL_MODE: "real"`; Workers Paid (USD 5/mes, **pendiente de aprobación del cliente**); widget real de Turnstile (hostnames `corvimet.cl` y `prueba.corvimet.workers.dev`)
   - [ ] Fichas técnicas y fotos nuevas (**pendiente del cliente**)
-- [ ] Etapa 3: diseño nuevo móvil primero
+- [ ] **En curso:** Etapa 3: diseño nuevo móvil primero
+  - [x] Propuesta publicada en `/nuevo/` (2026-12-12): `tools/diseno.py` genera 24 páginas desde `config/catalogo.json` con `config/diseno/corvimet.css` y `corvimet.js`; `harden.py` lo llama al final. Portada: 2 scripts y 1 CSS (antes 49 y 38), sin tipografías descargadas, sin aviso de cookies (no hay cookies propias ni de terceros) y sin el iframe de Maps (botón "Cómo llegar"). Filtros de motor y capacidad: un modelo en 2 toques; buscador sin servidor ("400L", "bencinera")
+  - [x] Auditoría de velocidad en el celular (2026-12-12; CDP con 4G lenta y CPU ×4, mediana de 3, en la URL de la rama): portada nueva LCP 1,5 s, FCP 1,4 s, CLS 0, TBT 0, 138 KB en 9 peticiones (actual: LCP 8,3 s, 1,5 MB en 108); tienda LCP 0,9 s; ficha LCP 1,0 s. Contrastes WCAG AA en todos los colores del diseño
+  - [x] Aprobado por Patricio (2026-12-13). `PREFIJO = ""`, `VISTA_PREVIA = False`: 24 páginas en las mismas URL con su propio canonical, Open Graph y JSON-LD (`Product`, `BreadcrumbList`, `LocalBusiness` + `WebSite`), `sitemap.xml` (24 URL) y 404 nueva desde `diseno.py`. Sin `[Por confirmar…]` en lo publicado (garantía, obras y ficha técnica se ocultan hasta tener los datos). 301: `/nuevo/*` → raíz, `/carrito/` y `/tienda/page/*` → `/tienda/`
+  - [ ] Pendientes del cliente para completar el diseño: garantía, fotos de obras y clientes, fichas técnicas, enlaces de Facebook e Instagram
+  - [ ] Reevaluar Trusted Types (SSD D6) y dejar de publicar los scripts y estilos de WordPress que ya no usa ninguna página (`/assets/inline/`, `/wp-includes/`, plugins)
 - [ ] Etapa 4: mantenedor (Worker + D1 + R2 + Access)
 - [ ] Etapa 5: tienda con Flow
 - [ ] Publicación: Google, DNS/NIC Chile, correo, seguimiento SEO 8 semanas
@@ -59,6 +66,10 @@ Propuesta **aprobada** por Patricio y Giselle el 2026-11-28. Se avanza una tarea
 ## Decisiones
 | Fecha | Decisión | Motivo |
 |---|---|---|
+| 2026-12-13 | Al publicar el diseño nuevo, `diseno.py` genera el SEO (antes `seo_pass` sobre el HTML de WordPress) y el sitemap; si queda alguna página de WordPress sin reemplazo, el build falla. Lo no confirmado por el cliente se oculta (no se publica `[Por confirmar…]`) | Las páginas nuevas reemplazan a las de WordPress en las mismas URL sin perder el SEO; nunca publicar datos sin confirmar |
+| 2026-12-12 | CSS y JS del diseño con la huella del contenido en el nombre (`corvimet.<huella>.css`) y `/assets/diseno/*` inmutable por 1 año. Foto de portada con `<picture>` solo como dirección de arte (recorte 2:1 en el celular, vertical en el escritorio); sigue siendo solo WebP | En el celular se descargaban 110 KB de una foto vertical mostrada recortada; el CSS y el JS se revalidaban en cada visita |
+| 2026-12-12 | Etapa 3 con HTML propio generado desde datos (`config/catalogo.json` → `tools/diseno.py`), no un retoque del HTML de Elementor. Vista previa en `/nuevo/` hasta la aprobación | Cumplir "menos JS y tipografías" y dejar el catálogo listo para pasar a D1 en la etapa 4; el cliente compara sin riesgo para el sitio actual |
+| 2026-12-12 | Diseño nuevo: fuentes del sistema; barra inferior fija en el celular (WhatsApp/Cotizar y Llamar); menú móvil con `<details>` (funciona sin JS); sin carrito hasta la etapa 5; lo no confirmado por el cliente se muestra como `[Por confirmar…]` en la vista previa, nunca inventado | Velocidad en el celular, conversión por WhatsApp y no publicar datos sin confirmar |
 | 2026-12-06 | Correo del formulario con **Cloudflare Email Service** (elegido por el usuario; Resend como respaldo). Requiere DNS en Cloudflare y Workers Paid para confirmar a remitentes | Todo en Cloudflare, sin API keys de terceros; la tienda necesitará lo mismo |
 | 2026-12-06 | La confirmación al remitente no repite nada de lo que escribió (ni nombre ni mensaje); correos en texto plano; logs sin datos personales | Evitar que el formulario sirva para enviar texto arbitrario a terceros desde @corvimet.cl |
 | 2026-12-06 | Turnstile se carga solo cuando el formulario se acerca a la pantalla (explícito, desde `/assets/corvimet-contacto.js`); CSP + `https://challenges.cloudflare.com` en `script-src` y `frame-src` | Sin recursos de terceros para quien no usa el formulario |
@@ -83,6 +94,8 @@ Propuesta **aprobada** por Patricio y Giselle el 2026-11-28. Se avanza una tarea
 | 2026-11-18 | Sin COEP ni Trusted Types | Rompen el iframe de Maps y jQuery/Elementor (ver SSD §4.2) |
 
 ## Aprendizajes
+- Sin MCP de DevTools y sin Lighthouse (no se permite descargar el paquete con `npx`), las métricas se miden por CDP con `Network.emulateNetworkConditions` y `Emulation.setCPUThrottlingRate` y observadores de LCP, CLS y tareas largas (script en el scratchpad, basado en `check-browser.mjs`).
+- Las capturas de página completa por CDP (`captureBeyondViewport`) dejan en blanco imágenes ya cargadas; para revisar fotos, usar la captura de la pantalla visible de `check-browser.mjs`.
 - La cuenta activa de `gh` en este equipo es `franciscobarrientoscaceres` (sin admin en el repo); para cambios de configuración usar `GH_TOKEN="$(gh auth token --user Iyov)"`.
 - Los enlaces del menú vienen con dominio absoluto (`https://corvimet.cl/store`): `corregir_enlace()` compara sin dominio.
 - `_redirects` y `_headers` viven en `config/` y `harden.py` los copia a `public/`.

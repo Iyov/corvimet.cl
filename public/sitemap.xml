@@ -2,11 +2,9 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url><loc>https://corvimet.cl/</loc></url>
   <url><loc>https://corvimet.cl/tienda/</loc></url>
-  <url><loc>https://corvimet.cl/tienda/page/2/</loc></url>
   <url><loc>https://corvimet.cl/categoria-producto/betoneras/</loc></url>
   <url><loc>https://corvimet.cl/categoria-producto/hormigon/</loc></url>
   <url><loc>https://corvimet.cl/categoria-producto/placas/</loc></url>
-  <url><loc>https://corvimet.cl/politica-de-entrega/</loc></url>
   <url><loc>https://corvimet.cl/producto/betonera-130l-electrica/</loc></url>
   <url><loc>https://corvimet.cl/producto/betonera-130l-xl-electrica/</loc></url>
   <url><loc>https://corvimet.cl/producto/betonera-150l-bencinera/</loc></url>
@@ -22,7 +20,8 @@
   <url><loc>https://corvimet.cl/producto/mesa-vibradora/</loc></url>
   <url><loc>https://corvimet.cl/producto/molde-placa/</loc></url>
   <url><loc>https://corvimet.cl/producto/molde-poste/</loc></url>
-  <url><loc>https://corvimet.cl/producto/placa-compactadora/</loc></url>
   <url><loc>https://corvimet.cl/producto/unidad-motriz-bencinera/</loc></url>
   <url><loc>https://corvimet.cl/producto/unidad-motriz-electrica/</loc></url>
+  <url><loc>https://corvimet.cl/producto/placa-compactadora/</loc></url>
+  <url><loc>https://corvimet.cl/politica-de-entrega/</loc></url>
 </urlset>
