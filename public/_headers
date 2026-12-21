@@ -23,6 +23,11 @@
 /wp-content/*
   Cache-Control: public, max-age=604800
 
+# Mantenedor (etapa 4): protegido por Cloudflare Access; sin caché ni indexación
+/admin/*
+  Cache-Control: no-store
+  X-Robots-Tag: noindex, nofollow
+
 /.well-known/security.txt
   Content-Type: text/plain; charset=utf-8
 

@@ -722,6 +722,15 @@ def optimizar_imagenes():
                 f.write(nuevo)
 
 
+def publicar_mantenedor():
+    """Etapa 4: interfaz del mantenedor (config/admin/ → public/admin/). Los datos los entrega /api/admin/*,
+    protegida por Cloudflare Access; estos archivos no contienen datos."""
+    destino = os.path.join(OUT, "admin")
+    if os.path.isdir(destino):
+        shutil.rmtree(destino)
+    shutil.copytree(os.path.join(REPO, "config", "admin"), destino)
+
+
 if __name__ == "__main__":
     copy_tree()
     crear_paginas()
@@ -730,6 +739,7 @@ if __name__ == "__main__":
     optimizar_imagenes()
     import diseno  # etapa 3: diseño nuevo (vista previa en /nuevo/ hasta que el cliente lo apruebe)
     diseno.generar()
+    publicar_mantenedor()
     print(f"public/ generado: {stats['pages']} páginas, {stats['scripts']} scripts y "
           f"{stats['styles']} estilos externalizados, {stats['removed']} elementos eliminados, "
           f"{stats['textos']} textos corregidos, {stats.get('seo', 0)} páginas con SEO, {stats.get('alt', 0)} textos alternativos, "

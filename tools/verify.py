@@ -101,8 +101,16 @@ def check_css(fp):
             err(f"{rel}: no existe {ref[:120]}")
 
 
+def check_wrangler():
+    """El atajo de desarrollo del mantenedor (sin Access) solo puede vivir en .dev.vars."""
+    path = os.path.join(os.path.dirname(ROOT), "wrangler.jsonc")
+    if os.path.exists(path) and "ADMIN_DEV_EMAIL" in open(path, encoding="utf-8").read():
+        err("wrangler.jsonc: ADMIN_DEV_EMAIL solo va en .dev.vars")
+
+
 if __name__ == "__main__":
     check_headers()
+    check_wrangler()
     n = 0
     for dp, _, files in os.walk(ROOT):
         for fn in files:

@@ -2,7 +2,7 @@
 
 Registro de decisiones, estado y aprendizajes. Las entradas nuevas van arriba.
 
-## Estado actual (2026-12-20)
+## Estado actual (2026-12-21)
 - Etapa 3: diseño nuevo **aprobado** por Patricio (WhatsApp, 2026-12-13) y publicado en la raíz de prueba; las páginas de WordPress ya no se publican. El cliente confirmó que entregará las fichas técnicas, fotos, IVA, uso de las unidades motrices y motores del trompo Eco y la placa (datos aún no recibidos). Patricio autorizó pedir a Camilo los accesos de NIC Chile y cPanelHost.
 - Etapa 1 terminada (PR #5 a #10). Etapa 2 publicada en https://prueba.corvimet.workers.dev salvo lo que depende del cliente (PR #12 a #17): cotizar por WhatsApp, SEO on-page, WebP y formulario simulado. Informe N.º 3 y planilla de fichas técnicas listos para enviar; a la espera de las fichas, IVA, unidades motrices, accesos NIC Chile/cPanelHost y aprobación de Workers Paid.
 - `main` protegida con un ruleset (PR obligatorio y check `verify`); cada PR se aprueba en cuanto pasan los checks.
@@ -35,7 +35,10 @@ Propuesta **aprobada** por Patricio y Giselle el 2026-11-28. Se avanza una tarea
   - [x] Aprobado por Patricio (2026-12-13). `PREFIJO = ""`, `VISTA_PREVIA = False`: 24 páginas en las mismas URL con su propio canonical, Open Graph y JSON-LD (`Product`, `BreadcrumbList`, `LocalBusiness` + `WebSite`), `sitemap.xml` (24 URL) y 404 nueva desde `diseno.py`. Sin `[Por confirmar…]` en lo publicado (garantía, obras y ficha técnica se ocultan hasta tener los datos). 301: `/nuevo/*` → raíz, `/carrito/` y `/tienda/page/*` → `/tienda/`
   - [ ] Pendientes del cliente para completar el diseño: garantía, fotos de obras y clientes, fichas técnicas, enlaces de Facebook e Instagram
   - [x] Código de WordPress retirado y CSP endurecida (2026-12-20): `podar_recursos()` en `diseno.py` quita `wp-includes`, `wp-admin`, `_ext`, `assets/inline`, plugins, tema, CSS de Elementor/Astra y `/assets/*` sin uso (313 archivos; `public/` de 40 a 28 MB). Quedan todas las fotos de `/wp-content/uploads/`. CSP sin `style-src-attr 'unsafe-inline'`, sin Maps y con Trusted Types obligatorio (SSD D4–D6); `verify.py` exige Trusted Types y rechaza cualquier `'unsafe-inline'`
-- [ ] Etapa 4: mantenedor (Worker + D1 + R2 + Access)
+- [ ] **En curso:** Etapa 4: mantenedor (Worker + D1 + R2 + Access)
+  - [x] Base (2026-12-21): D1 `corvimet` y `corvimet-preview` (migraciones 0001 esquema + 0002 carga inicial de los 18 productos, aplicadas en ambas); `src/precio.ts` (precio vigente único, ofertas en hora de Chile guardadas en UTC); `src/access.ts` (JWT de Access, falla cerrado sin `ACCESS_AUD`); API `/api/admin/{yo,productos,productos/:slug,historial}` con auditoría por campo; `src/vivo.ts` (HTMLRewriter con precio, oferta, agotado, visible, descripción, ficha técnica, WhatsApp y JSON-LD; si D1 falla sirve el estático); panel `/admin` (`config/admin/`). 64 pruebas
+  - [ ] **Crear la aplicación de Access** "Mantenedor" para `/admin` y `/api/admin` en `prueba.corvimet.workers.dev` y las previews, y poner su AUD en `ACCESS_AUD` (sin eso la API responde 403). Falta la lista de correos de administradores del cliente
+  - [ ] Siguiente PR: fotos a R2 (subida, validación, variantes), crear producto, cambiar nombre y slug con 301 (tabla `redirects`), configuración de despacho; pedidos llegan con la etapa 5
 - [ ] Etapa 5: tienda con Flow
 - [ ] Publicación: Google, DNS/NIC Chile, correo, seguimiento SEO 8 semanas
   - [x] Línea base SEO externa (2026-12-21, [docs/06-linea-base-seo.md](docs/06-linea-base-seo.md)): las 54 URL del sitemap de WordPress terminan en una página del sitio nuevo (se agregaron 301 de `/finalizar-compra/` y `/wp-sitemap-*`); corvimet.cl casi no aparece en buscadores; la marca se ve por Sodimac y Easy. **Falta:** verificar Search Console por DNS antes de cambiar los NS y exportar sus 16 meses
@@ -67,6 +70,9 @@ Propuesta **aprobada** por Patricio y Giselle el 2026-11-28. Se avanza una tarea
 ## Decisiones
 | Fecha | Decisión | Motivo |
 |---|---|---|
+| 2026-12-21 | D1 es la fuente de verdad de precio, oferta, visible, agotado, descripción y ficha técnica; el HTML estático (desde `config/catalogo.json`) es el respaldo si D1 falla. Las páginas con precio pasan por el Worker (`run_worker_first`) con `Cache-Control: no-cache` | Los cambios del mantenedor se ven al guardar, sin redesplegar (D10) |
+| 2026-12-21 | Ofertas guardadas en UTC y editadas en hora de Chile; una oferta "hasta" las 00:00 se muestra como terminada el día anterior | Evitar errores con el horario de verano y mostrar el último día real |
+| 2026-12-21 | Acceso local al mantenedor solo con `ADMIN_DEV_EMAIL` en `.dev.vars` **y** host `localhost`; `verify.py` lo prohíbe en `wrangler.jsonc` | Probar el panel sin Access sin abrir una puerta en producción |
 | 2026-12-20 | Trusted Types obligatorio con una sola política (`corvimet`, solo la URL de Turnstile) y sin `style-src-attr 'unsafe-inline'` (reemplaza "Sin COEP ni Trusted Types" del 2026-11-18; COEP sigue fuera) | El diseño nuevo no usa jQuery, Elementor, `innerHTML` ni `style=""`; probado en Canary con Turnstile y el envío del formulario |
 | 2026-12-20 | Al retirar WordPress se mantienen **todas** las fotos de `/wp-content/uploads/`, también las que ya no se usan | No romper URL indexadas en Google Imágenes ni los `og:image` |
 | 2026-12-13 | Al publicar el diseño nuevo, `diseno.py` genera el SEO (antes `seo_pass` sobre el HTML de WordPress) y el sitemap; si queda alguna página de WordPress sin reemplazo, el build falla. Lo no confirmado por el cliente se oculta (no se publica `[Por confirmar…]`) | Las páginas nuevas reemplazan a las de WordPress en las mismas URL sin perder el SEO; nunca publicar datos sin confirmar |
@@ -97,6 +103,10 @@ Propuesta **aprobada** por Patricio y Giselle el 2026-11-28. Se avanza una tarea
 | 2026-11-18 | Sin COEP ni Trusted Types | Rompen el iframe de Maps y jQuery/Elementor (ver SSD §4.2) |
 
 ## Aprendizajes
+- `wrangler d1 migrations apply` no lee las bases de `previews.d1_databases`: se usa `-c wrangler.d1-preview.jsonc`.
+- Matar `wrangler dev` por el puerto deja vivo `workerd`, y el siguiente `wrangler dev` queda colgado sin responder: detener también los procesos `workerd`.
+- Las pruebas de Vitest cargan `.dev.vars`: las variables que cambian el comportamiento (como `ADMIN_DEV_EMAIL`) se anulan en `vitest.config.ts`.
+- Intl `es-CL` no agrupa los números de 4 cifras ("1000"): `formatoClp` agrupa a mano, igual que `diseno.py`.
 - Sin MCP de DevTools y sin Lighthouse (no se permite descargar el paquete con `npx`), las métricas se miden por CDP con `Network.emulateNetworkConditions` y `Emulation.setCPUThrottlingRate` y observadores de LCP, CLS y tareas largas (script en el scratchpad, basado en `check-browser.mjs`).
 - Las capturas de página completa por CDP (`captureBeyondViewport`) dejan en blanco imágenes ya cargadas; para revisar fotos, usar la captura de la pantalla visible de `check-browser.mjs`.
 - La cuenta activa de `gh` en este equipo es `franciscobarrientoscaceres` (sin admin en el repo); para cambios de configuración usar `GH_TOKEN="$(gh auth token --user Iyov)"`.

@@ -177,7 +177,14 @@ p.por-confirmar { color: #8a6d00; background: #fff8d6; padding: .6rem .8rem; bor
 .ficha-foto img { width: 100%; aspect-ratio: 1; object-fit: contain; }
 .ficha h1 { font-family: var(--titulos); font-weight: 800; text-transform: uppercase; font-size: clamp(1.7rem, 7vw, 2.6rem); }
 .ficha-precio { font-size: 2rem; font-weight: 800; margin-bottom: .75rem; }
-.ficha-precio span { font-size: .95rem; font-weight: 400; color: var(--suave); }
+.ficha-precio .por-unidad { font-size: .95rem; font-weight: 400; color: var(--suave); }
+/* Precio vivo (etapa 4): el Worker marca la oferta y el agotado desde D1 */
+.precio-antes { display: block; font-size: .6em; font-weight: 600; color: var(--suave); }
+.tarjeta-precio .precio-antes { display: inline; margin-right: .35rem; }
+.precio-oferta { text-decoration: none; color: #b42318; }
+.etiqueta { display: inline-block; margin: .25rem .4rem 0 0; padding: .15rem .55rem; border-radius: 999px; font-size: .78rem; font-weight: 700; line-height: 1.5; vertical-align: middle; }
+.etiqueta-oferta { background: #fde8e6; color: #8a1c12; }
+.etiqueta-agotado { background: var(--negro); color: #fff; }
 .sellos { display: flex; flex-wrap: wrap; gap: .4rem; margin-bottom: 1.25rem; }
 .sellos li { display: inline-flex; align-items: center; gap: .35rem; background: var(--fondo); border-radius: 999px; padding: .35rem .75rem; font-size: .85rem; font-weight: 600; }
 .sellos .ico { color: var(--negro); }

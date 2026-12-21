@@ -192,8 +192,9 @@ Detalle en [01-documentacion-sitio.md](01-documentacion-sitio.md).
 | Endurecedor | `tools/harden.py` | Fase 0: genera `public/` (extrae JS y CSS en línea, quita WordPress) |
 | Configuración pública | `config/` | `_headers`, `robots.txt`, `security.txt` |
 | Worker | `src/` (desde la etapa 2: `/api/contact`; etapas 4 y 5: el resto) | Rutas, HTMLRewriter, API, Flow, Access |
-| Esquema de BD | `migrations/` (etapa 4) | Migraciones SQL de D1 versionadas |
-| Mantenedor (UI) | `admin/` (etapa 4) | SPA liviana servida como assets bajo `/admin`, sin scripts en línea |
+| Esquema de BD | `migrations/` (etapa 4) | Migraciones SQL de D1 versionadas; carga inicial con `tools/semilla.py` |
+| Mantenedor (UI) | `config/admin/` → `public/admin/` (etapa 4) | Página liviana bajo `/admin`, sin scripts en línea y compatible con Trusted Types |
+| Datos vivos | `src/vivo.ts`, `src/precio.ts` | HTMLRewriter sobre `/`, `/tienda/`, categorías y fichas, con la función única de precio vigente |
 | Verificación | `tools/verify.py`, `tools/check-browser.mjs`, `test/` | Estática, navegador (Canary) y pruebas del Worker (Vitest con `@cloudflare/vitest-plugin`) |
 | Despliegue | `wrangler.jsonc` | Bindings: assets, D1, R2, cron y variables |
 
@@ -266,7 +267,15 @@ Nada de esto va al repo (RS-10). `.dev.vars` (local) está en `.gitignore`.
 
 Si se superan los límites, el plan Workers Paid parte en unos USD 5 al mes.
 
-## 7. Modelo de datos (D1, borrador para la etapa 4)
+## 7. Modelo de datos (D1)
+
+**Implementado (2026-12-21):** `migrations/0001_catalogo.sql`, con todo lo de abajo salvo `orders` y `order_items`, que llegan con la etapa 5. Diferencias con el borrador:
+- `products` agrega `kind`, `capacity_l`, `motor`, `sku`, `image_base` (foto actual, hasta pasar a R2) y `featured`.
+- `sale_from` y `sale_to` se guardan como instantes UTC y el mantenedor los edita en hora de Chile.
+- `audit_log` tiene disparadores que impiden `UPDATE` y `DELETE` (RA-05).
+
+La carga inicial es `migrations/0002_semilla.sql`, generada desde `config/catalogo.json`.
+
 
 ```sql
 CREATE TABLE categories (
@@ -311,8 +320,10 @@ CREATE TABLE settings (k TEXT PRIMARY KEY, v TEXT);   -- despacho, correo de avi
 | `/pedido/resultado` | GET o POST | Retorno del comprador desde Flow; muestra el estado consultado en el servidor | Pública |
 | `/api/contact` | POST | Formulario de contacto (`application/x-www-form-urlencoded` o `multipart/form-data`, máx. 16 KB) → aviso a `NOTIFY_EMAIL` y confirmación al remitente | `Origin` del mismo sitio, rate limit (5/min por IP), campo trampa, Turnstile |
 | `/sitemap.xml` | GET | Generado desde D1 | Pública |
-| `/admin/*` | GET | UI del mantenedor | Cloudflare Access |
-| `/api/admin/products`, `/api/admin/products/:id` | GET, POST, PATCH | CRUD de productos y precios (con auditoría) | Access + JWT + `Origin` |
+| `/admin/*` | GET | UI del mantenedor (`config/admin/`, archivos sin datos) | Cloudflare Access |
+| `/api/admin/yo` | GET | Correo del administrador conectado | Access + JWT |
+| `/api/admin/productos`, `/api/admin/productos/:slug` | GET, PATCH | Lista con precio vigente; edición de precio, oferta, visible, agotado, descripción y ficha técnica, con auditoría por campo (hecho, 2026-12-21). Crear productos y cambiar el slug (con 301) quedan para el siguiente PR | Access + JWT + `Origin` + JSON ≤ 32 KB |
+| `/api/admin/historial` | GET | Bitácora de auditoría (últimos 200) | Access + JWT |
 | `/api/admin/images` | POST | Subida a R2 | Access + validación |
 | `/api/admin/orders`, `/api/admin/orders/:id` | GET, PATCH | Pedidos y cambio de estado | Access |
 | `/api/admin/settings` | GET, PATCH | Despacho y avisos | Access |
@@ -399,7 +410,7 @@ Requisitos RM-01 a RM-08 (§4.5). Procedimiento, runbook de 10 pasos y CSP de Go
 |---|---|---|
 | Estática | `tools/verify.py` | Sin scripts en línea, sin terceros no permitidos, referencias locales y límites de `_headers` |
 | Navegador | `tools/check-browser.mjs` (Chrome Canary, escritorio y `MOBILE=1`) | 0 violaciones de CSP, 0 errores JS, 0 respuestas 4xx inesperadas, capturas |
-| Worker | Vitest + `@cloudflare/vitest-plugin` (antes `vitest-pool-workers`, renombrado) | Formulario de contacto (etapa 2); precio vigente (bordes de fecha y zona horaria), firma Flow, idempotencia, validación de RUT, validación del JWT de Access |
+| Worker | Vitest + `@cloudflare/vitest-plugin` (antes `vitest-pool-workers`, renombrado) | 64 pruebas al 2026-12-21. Hechas: formulario de contacto (24); precio vigente con bordes de fecha y horario de verano de Chile (11); JWT de Access (8); API del mantenedor con validación y auditoría que no se puede alterar (12); datos vivos en las páginas, incluida la caída de D1 (9). Pendientes (etapa 5): firma Flow, idempotencia y RUT |
 | Integración | Flow sandbox | Compra completa: pagada, rechazada y confirmación duplicada |
 | Externa | securityheaders.com, Mozilla Observatory, Lighthouse | A+ en cabeceras; Core Web Vitals en verde |
 | SEO | Search Console | Sin aumento de 404 ni caída de impresiones respecto de la línea base |
