@@ -85,7 +85,7 @@ npx wrangler preview secret put TURNSTILE_SECRET --name <rama>      # para una p
 - Local: archivo `.dev.vars` (en `.gitignore`).
 
 ### 3.5 Cloudflare Access (mantenedor y preview)
-**Hecho el 2026-12-22:** aplicación "Mantenedor" con los cuatro destinos de abajo, política "Administradores del mantenedor" (Allow) para 2 correos, y sesión de 24 h. AUD en `wrangler.jsonc`.
+**Hecho el 2026-12-22:** aplicación "Mantenedor" con los cuatro destinos de abajo, política "Administradores del mantenedor" (Allow) para 2 correos, y sesión de 24 h. Proveedor One-time PIN agregado en Integraciones → Proveedores de identidad: sin él, la pantalla de ingreso solo ofrece una cuenta de Cloudflare. AUD en `wrangler.jsonc`.
 
 1. Panel → Zero Trust → Controles de Access → Aplicaciones → Crear → Autoalojada y privada. La opción "Workers" protege el worker **completo** (sin rutas); para limitarlo a `/admin`, usar "Agregar nombre de host público" → "Cambiar a entrada personalizada" y escribir `prueba.corvimet.workers.dev/admin`, `prueba.corvimet.workers.dev/api/admin`, `*-prueba.corvimet.workers.dev/admin` y `*-prueba.corvimet.workers.dev/api/admin`.
 2. Aplicación "Mantenedor":
