@@ -6,9 +6,12 @@
 
   var $ = function (id) { return document.getElementById(id); };
   var productos = [];
-  var actual = null;
+  var categorias = [];
+  var actual = null; // producto en edición; null al crear uno nuevo
 
   var CAMPOS = {
+    creado: "Producto creado", name: "Nombre", slug: "Dirección", categoria: "Categoría", kind: "Tipo",
+    capacity_l: "Capacidad", motor: "Motor", sku: "Código", featured: "Destacado",
     price_clp: "Precio", sale_price_clp: "Precio de oferta", sale_from: "Oferta desde", sale_to: "Oferta hasta",
     visible: "Visible", sold_out: "Agotado", short_desc: "Descripción", specs: "Ficha técnica",
     foto_subida: "Foto subida", foto_borrada: "Foto borrada", foto_principal: "Foto principal", foto_alt: "Texto de foto", foto_orden: "Orden de fotos"
@@ -114,6 +117,7 @@
     return api("/api/admin/productos").then(function (d) {
       if (!d.ok) return aviso(errorGeneral(d), "error");
       productos = d.productos;
+      categorias = d.categorias || categorias;
       pintarLista();
     }).catch(function () { aviso("Sin conexión. Revisa tu internet e inténtalo de nuevo.", "error"); });
   }
@@ -139,17 +143,17 @@
     api("/api/admin/productos/" + encodeURIComponent(slug)).then(function (d) {
       if (!d.ok) return aviso(errorGeneral(d), "error");
       actual = d.producto;
-      $("t-editor").textContent = actual.nombre;
+      llenarDatos(actual);
       form.precio.value = actual.precio;
       form.oferta_precio.value = actual.oferta.precio || "";
       form.oferta_desde.value = actual.oferta.desde || "";
       form.oferta_hasta.value = actual.oferta.hasta || "";
       form.visible.checked = actual.visible;
       form.agotado.checked = actual.agotado;
+      form.destacado.checked = actual.destacado;
       form.descripcion.value = actual.descripcion;
       vaciar($("specs"));
       actual.especificaciones.forEach(function (s) { filaSpec(s.k, s.v); });
-      $("ver-producto").href = "/producto/" + actual.slug + "/";
       pintarFotos(actual.fotos || []);
       $("estado-fotos").textContent = "";
       limpiarErrores();
@@ -157,6 +161,64 @@
       mostrar("editor");
     });
   }
+
+  // ---------- datos del producto (nombre, dirección, categoría…)
+  function slugDesde(nombre) {
+    return nombre.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+      .replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 80).replace(/-+$/, "");
+  }
+
+  function opcionesCategoria(elegida) {
+    var s = form.categoria;
+    vaciar(s);
+    if (!elegida) s.appendChild(el("option", { value: "", texto: "Elige una categoría" }));
+    categorias.forEach(function (c) {
+      var o = el("option", { value: c.slug, texto: c.nombre });
+      if (c.slug === elegida) o.selected = true;
+      s.appendChild(o);
+    });
+  }
+
+  function llenarDatos(p) {
+    $("t-editor").textContent = p ? p.nombre : "Nuevo producto";
+    form.nombre.value = p ? p.nombre : "";
+    form.slug.value = p ? p.slug : "";
+    form.slug.dataset.tocado = p ? "1" : "";
+    opcionesCategoria(p ? p.categoria_slug : "");
+    form.tipo.value = p && p.tipo ? p.tipo : "";
+    form.capacidad.value = p && p.capacidad ? p.capacidad : "";
+    form.motor.value = p && p.motor ? p.motor : "";
+    form.sku.value = p && p.sku ? p.sku : "";
+    $("ver-producto").hidden = !p;
+    if (p) $("ver-producto").href = "/producto/" + p.slug + "/";
+    $("fotos").hidden = !p;
+    $("guardar").textContent = p ? "Guardar cambios" : "Crear producto (queda oculto)";
+  }
+
+  // Al crear, la dirección sigue al nombre hasta que se escriba a mano
+  form.nombre.addEventListener("input", function () {
+    if (!actual && !form.slug.dataset.tocado) form.slug.value = slugDesde(form.nombre.value);
+  });
+  form.slug.addEventListener("input", function () { form.slug.dataset.tocado = "1"; });
+
+  $("nuevo").addEventListener("click", function () {
+    aviso("");
+    actual = null;
+    llenarDatos(null);
+    form.precio.value = "";
+    form.oferta_precio.value = "";
+    form.oferta_desde.value = "";
+    form.oferta_hasta.value = "";
+    form.visible.checked = false;
+    form.agotado.checked = false;
+    form.destacado.checked = false;
+    form.descripcion.value = "";
+    vaciar($("specs"));
+    limpiarErrores();
+    previa();
+    mostrar("editor");
+    form.nombre.focus();
+  });
 
   function previa() {
     var normal = Number(form.precio.value);
@@ -198,11 +260,10 @@
     form.querySelectorAll(".campo-error").forEach(function (e) { e.remove(); });
   }
 
-  var NOMBRE_CAMPO = { precio: "precio", "oferta.precio": "oferta_precio", "oferta.desde": "oferta_desde", "oferta.hasta": "oferta_hasta", descripcion: "descripcion" };
+  var NOMBRE_CAMPO = { nombre: "nombre", slug: "slug", categoria: "categoria", tipo: "tipo", capacidad: "capacidad", motor: "motor", sku: "sku", precio: "precio", "oferta.precio": "oferta_precio", "oferta.desde": "oferta_desde", "oferta.hasta": "oferta_hasta", descripcion: "descripcion" };
 
   form.addEventListener("submit", function (ev) {
     ev.preventDefault();
-    if (!actual) return;
     limpiarErrores();
     var specs = [];
     $("specs").querySelectorAll(".spec").forEach(function (f) {
@@ -211,6 +272,14 @@
       if (k || v) specs.push({ k: k, v: v });
     });
     var cuerpo = {
+      nombre: form.nombre.value,
+      slug: form.slug.value.trim(),
+      categoria: form.categoria.value,
+      tipo: form.tipo.value.trim() || null,
+      capacidad: form.capacidad.value ? Number(form.capacidad.value) : null,
+      motor: form.motor.value || null,
+      sku: form.sku.value.trim() || null,
+      destacado: form.destacado.checked,
       precio: Number(form.precio.value),
       oferta: form.oferta_precio.value
         ? { precio: Number(form.oferta_precio.value), desde: form.oferta_desde.value || null, hasta: form.oferta_hasta.value || null }
@@ -222,15 +291,22 @@
     };
     var boton = form.querySelector("button[type=submit]");
     boton.disabled = true;
-    aviso("Guardando…");
-    api("/api/admin/productos/" + encodeURIComponent(actual.slug), {
-      method: "PATCH",
+    var creando = !actual;
+    if (creando && !cuerpo.slug) delete cuerpo.slug;
+    aviso(creando ? "Creando…" : "Guardando…");
+    api(creando ? "/api/admin/productos" : "/api/admin/productos/" + encodeURIComponent(actual.slug), {
+      method: creando ? "POST" : "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(cuerpo)
     }).then(function (d) {
       if (d.ok) {
+        var cambioDireccion = actual && actual.slug !== d.producto.slug;
         actual = d.producto;
-        aviso(d.cambios ? "Guardado. Los cambios ya se ven en el sitio." : "No había cambios que guardar.", "ok");
+        llenarDatos(actual);
+        pintarFotos(actual.fotos || []);
+        if (creando) aviso("Producto creado y oculto. Sube sus fotos, revisa la ficha y marca «Visible en el sitio» cuando esté listo.", "ok");
+        else if (cambioDireccion) aviso("Guardado. La dirección antigua ya lleva a la nueva.", "ok");
+        else aviso(d.cambios ? "Guardado. Los cambios ya se ven en el sitio." : "No había cambios que guardar.", "ok");
         return;
       }
       if (d.error === "datos" && d.campos) {
@@ -406,7 +482,8 @@
       var valor = function (campo, v) {
         if (v === null || v === undefined) return "—";
         if (campo === "price_clp" || campo === "sale_price_clp") return clp(Number(v));
-        if (campo === "visible" || campo === "sold_out") return v === "1" ? "Sí" : "No";
+        if (campo === "visible" || campo === "sold_out" || campo === "featured") return v === "1" ? "Sí" : "No";
+        if (campo === "capacity_l") return v + " litros";
         if (campo === "sale_from" || campo === "sale_to") return fecha(new Date(v));
         return v;
       };

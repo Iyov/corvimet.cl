@@ -113,7 +113,7 @@ describe("API del mantenedor: edición y auditoría", () => {
 			[{ descripcion: "corta" }, "descripcion"],
 			[{ especificaciones: [{ k: "A", v: "1" }, { k: "a", v: "2" }] }, "especificaciones.1"],
 			[{ especificaciones: [{ k: "Línea\nnueva", v: "1" }] }, "especificaciones.0"],
-			[{ nombre: "Otro" }, "nombre"],
+			[{ costo: 1 }, "costo"],
 		];
 		for (const [cuerpo, campo] of casos) {
 			const { r, d } = await editar("cercha-vibradora", cuerpo);

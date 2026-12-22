@@ -185,6 +185,8 @@ Detalle en [01-documentacion-sitio.md](01-documentacion-sitio.md).
 - Si D1 falla, la página se sirve igual, con el último precio publicado y el botón de cotizar.
 - Las URL, el diseño y el contenido indexable no dependen de JavaScript en el cliente.
 
+**Productos creados o renombrados (2026-12-21):** con D1 disponible, las fichas no salen del archivo estático, sino de una plantilla que genera el mismo `tools/diseno.py` (`public/_plantillas/producto.tpl`, `tarjeta.tpl` y `catalogo.json`, con los tamaños de las fotos de WordPress). El Worker la llena con los datos de D1 (`src/plantillas.ts`). En la portada, la tienda y las categorías rearma las tarjetas (`ul[data-lista]`) y los conteos. Una prueba exige que, con la carga inicial, cada ficha y cada listado armados sean idénticos a los estáticos. Si D1 o las plantillas fallan, se sirve el estático. `/_plantillas/*` responde 404 hacia afuera.
+
 ### 5.3 Componentes
 | Componente | Ubicación | Responsabilidad |
 |---|---|---|
@@ -194,7 +196,7 @@ Detalle en [01-documentacion-sitio.md](01-documentacion-sitio.md).
 | Worker | `src/` (desde la etapa 2: `/api/contact`; etapas 4 y 5: el resto) | Rutas, HTMLRewriter, API, Flow, Access |
 | Esquema de BD | `migrations/` (etapa 4) | Migraciones SQL de D1 versionadas; carga inicial con `tools/semilla.py` |
 | Mantenedor (UI) | `config/admin/` → `public/admin/` (etapa 4) | Página liviana bajo `/admin`, sin scripts en línea y compatible con Trusted Types |
-| Datos vivos | `src/vivo.ts`, `src/precio.ts` | HTMLRewriter sobre `/`, `/tienda/`, categorías y fichas, con la función única de precio vigente |
+| Datos vivos | `src/vivo.ts`, `src/plantillas.ts`, `src/precio.ts` | Fichas desde la plantilla, tarjetas y conteos con HTMLRewriter en `/`, `/tienda/` y categorías, `sitemap.xml` y 301 de slugs antiguos; función única de precio vigente |
 | Verificación | `tools/verify.py`, `tools/check-browser.mjs`, `test/` | Estática, navegador (Canary) y pruebas del Worker (Vitest con `@cloudflare/vitest-plugin`) |
 | Despliegue | `wrangler.jsonc` | Bindings: assets, D1, R2, cron y variables |
 
@@ -321,10 +323,11 @@ CREATE TABLE settings (k TEXT PRIMARY KEY, v TEXT);   -- despacho, correo de avi
 | `/api/flow/confirm` | POST | `token` desde Flow → `payment/getStatus` → actualiza el pedido | Solo Flow (se valida consultando a Flow) |
 | `/pedido/resultado` | GET o POST | Retorno del comprador desde Flow; muestra el estado consultado en el servidor | Pública |
 | `/api/contact` | POST | Formulario de contacto (`application/x-www-form-urlencoded` o `multipart/form-data`, máx. 16 KB) → aviso a `NOTIFY_EMAIL` y confirmación al remitente | `Origin` del mismo sitio, rate limit (5/min por IP), campo trampa, Turnstile |
-| `/sitemap.xml` | GET | Generado desde D1 | Pública |
+| `/sitemap.xml` | GET | Páginas estáticas más los productos visibles de D1 (hecho, 2026-12-21) | Pública |
+| `/producto/:slug_antiguo/` | GET | 301 a la dirección vigente (tabla `redirects`; las cadenas se acortan al cambiar de nuevo) | Pública |
 | `/admin/*` | GET | UI del mantenedor (`config/admin/`, archivos sin datos) | Cloudflare Access |
 | `/api/admin/yo` | GET | Correo del administrador conectado | Access + JWT |
-| `/api/admin/productos`, `/api/admin/productos/:slug` | GET, PATCH | Lista con precio vigente; edición de precio, oferta, visible, agotado, descripción y ficha técnica, con auditoría por campo (hecho, 2026-12-21). Crear productos y cambiar el slug (con 301) quedan para el siguiente PR | Access + JWT + `Origin` + JSON ≤ 32 KB |
+| `/api/admin/productos`, `/api/admin/productos/:slug` | GET, POST, PATCH | Lista con precio vigente y categorías. Crear producto, que nace oculto. Editar nombre, dirección (slug, con 301 automática), categoría, tipo, capacidad, motor, código, destacado, precio, oferta, visible, agotado, descripción y ficha técnica, con auditoría por campo (hecho, 2026-12-21) | Access + JWT + `Origin` + JSON ≤ 32 KB; slug único (409) |
 | `/api/admin/historial` | GET | Bitácora de auditoría (últimos 200) | Access + JWT |
 | `/api/admin/productos/:slug/fotos` | GET, POST | Lista y subida de una foto (`multipart/form-data`: `alt`, `ancho`, `alto` y variantes `w480`, `w768`, `w1200`, `w1600`), hecho 2026-12-21 | Access + JWT + `Origin`, ≤ 2 MB por variante y 8 MB por subida, 12 fotos por producto, tipo por los bytes |
 | `/api/admin/productos/:slug/fotos/:id` | PATCH, DELETE | Texto alternativo, principal y orden; borrado (primero D1, luego R2) | Access + JWT + `Origin`, con auditoría |
@@ -414,7 +417,7 @@ Requisitos RM-01 a RM-08 (§4.5). Procedimiento, runbook de 10 pasos y CSP de Go
 |---|---|---|
 | Estática | `tools/verify.py` | Sin scripts en línea, sin terceros no permitidos, referencias locales y límites de `_headers` |
 | Navegador | `tools/check-browser.mjs` (Chrome Canary, escritorio y `MOBILE=1`) | 0 violaciones de CSP, 0 errores JS, 0 respuestas 4xx inesperadas, capturas |
-| Worker | Vitest + `@cloudflare/vitest-plugin` (antes `vitest-pool-workers`, renombrado) | 71 pruebas al 2026-12-21; fotos en R2 (7). Hechas: formulario de contacto (24); precio vigente con bordes de fecha y horario de verano de Chile (11); JWT de Access (8); API del mantenedor con validación y auditoría que no se puede alterar (12); datos vivos en las páginas, incluida la caída de D1 (9). Pendientes (etapa 5): firma Flow, idempotencia y RUT |
+| Worker | Vitest + `@cloudflare/vitest-plugin` (antes `vitest-pool-workers`, renombrado) | 84 pruebas al 2026-12-21: fotos en R2 (7), plantillas idénticas al estático (5) y crear o renombrar con 301 (8). Hechas: formulario de contacto (24); precio vigente con bordes de fecha y horario de verano de Chile (11); JWT de Access (8); API del mantenedor con validación y auditoría que no se puede alterar (12); datos vivos en las páginas, incluida la caída de D1 (9). Pendientes (etapa 5): firma Flow, idempotencia y RUT |
 | Integración | Flow sandbox | Compra completa: pagada, rechazada y confirmación duplicada |
 | Externa | securityheaders.com, Mozilla Observatory, Lighthouse | A+ en cabeceras; Core Web Vitals en verde |
 | SEO | Search Console | Sin aumento de 404 ni caída de impresiones respecto de la línea base |

@@ -1,41 +1,35 @@
-// Datos vivos sobre el HTML estático (SSD §5.2, D10): el diseño y el SEO siguen siendo archivos de public/
-// (tools/diseno.py) y el Worker cambia con HTMLRewriter lo que viene de D1: precio vigente y oferta, agotado,
-// visible, descripción, ficha técnica, mensaje de WhatsApp y JSON-LD. Si D1 falla, se sirve la página tal cual.
+// Datos vivos (SSD §5.2, D10). Con D1 disponible, todo lo que depende del catálogo sale de D1:
+// - fichas (/producto/<slug>/): se arman con la plantilla de tools/diseno.py (src/plantillas.ts), así existen
+//   también los productos creados o renombrados desde el mantenedor; un slug antiguo redirige con 301;
+// - portada, tienda y categorías: el HTML estático con las tarjetas rearmadas (HTMLRewriter en ul[data-lista])
+//   y los conteos por categoría;
+// - sitemap.xml: las páginas estáticas más los productos visibles.
+// Si D1 o las plantillas fallan, se sirve el HTML estático tal cual (generado desde config/catalogo.json).
 
-import { especificaciones, type Especificacion, listarProductos, type Producto } from "./catalogo";
+import { conCabeceras } from "./cabeceras";
+import { especificaciones, listarProductos, redireccion } from "./catalogo";
 import type { Entorno } from "./entorno";
-import { type FotoPrincipal, fotosPrincipales, variantes } from "./fotos";
-import { formatoClp, precioVigente, type PrecioVigente, ultimoDiaChile } from "./precio";
+import { fotosPrincipales } from "./fotos";
+import { cargarPlantillas, DOMINIO, type DatosProducto, fichaHtml, type Plantillas, tarjetaHtml } from "./plantillas";
+import { precioVigente } from "./precio";
 
-const RUTA_PRODUCTO = /^\/producto\/([a-z0-9-]+)\/$/;
-/** Dominio final: igual que las URL absolutas del SEO estático (tools/diseno.py). */
-const DOMINIO = "https://corvimet.cl";
+const RUTA_PRODUCTO = /^\/producto\/([a-z0-9-]{1,80})\/$/;
+const PRODUCTO_SIN_BARRA = /^\/producto\/([a-z0-9-]{1,80})$/;
 
-/** Páginas con precios: portada, tienda, categorías y fichas. */
+/** Rutas que atiende este módulo: portada, tienda, categorías, fichas, sitemap y las plantillas (privadas). */
 export function esPaginaConDatos(pathname: string): boolean {
 	return (
 		pathname === "/" ||
 		pathname === "/tienda/" ||
+		pathname === "/sitemap.xml" ||
 		pathname.startsWith("/categoria-producto/") ||
-		RUTA_PRODUCTO.test(pathname)
+		pathname.startsWith("/producto/") ||
+		pathname.startsWith("/_plantillas/")
 	);
 }
 
-function escapar(t: string): string {
-	return t.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
-}
-
-function htmlPrecio(v: PrecioVigente): string {
-	return v.oferta
-		? `<del class="precio-antes">${formatoClp(v.normal)}</del> <ins class="precio-oferta">${formatoClp(v.precio)}</ins>`
-		: formatoClp(v.precio);
-}
-
-function etiquetas(p: Producto, v: PrecioVigente): string {
-	let h = "";
-	if (v.oferta) h += `<span class="etiqueta etiqueta-oferta">Oferta${v.hasta ? " hasta el " + ultimoDiaChile(v.hasta).texto : ""}</span>`;
-	if (p.sold_out) h += `<span class="etiqueta etiqueta-agotado">Agotado</span>`;
-	return h;
+function registrarError(e: unknown) {
+	console.log(JSON.stringify({ evento: "datos_vivos_error", mensaje: e instanceof Error ? e.message : "?" }));
 }
 
 async function noEncontrada(request: Request, env: Entorno): Promise<Response> {
@@ -43,146 +37,113 @@ async function noEncontrada(request: Request, env: Entorno): Promise<Response> {
 	return new Response(r.body, { status: 404, headers: r.headers });
 }
 
-/** Actualiza el JSON-LD Product de la ficha: precio vigente, fin de la oferta y disponibilidad. */
-export function ajustarLd(texto: string, p: Producto, v: PrecioVigente, imagen?: string): string {
-	const ld = JSON.parse(texto) as Record<string, unknown> | Record<string, unknown>[];
-	const nodos = Array.isArray(ld) ? ld : Array.isArray(ld["@graph"]) ? (ld["@graph"] as Record<string, unknown>[]) : [ld];
-	for (const n of nodos) {
-		if (n["@type"] !== "Product" || typeof n.offers !== "object" || n.offers === null) continue;
-		if (imagen) n.image = [imagen];
-		const o = n.offers as Record<string, unknown>;
-		o.price = v.precio;
-		o.availability = p.sold_out ? "https://schema.org/OutOfStock" : "https://schema.org/InStock";
-		if (v.oferta && v.hasta) o.priceValidUntil = ultimoDiaChile(v.hasta).iso;
-		else delete o.priceValidUntil;
-	}
-	// Dentro de <script> no puede aparecer "</script>": se escapa "<".
-	return JSON.stringify(ld).replace(/</g, "\\u003c");
-}
-
-export async function conDatosVivos(request: Request, env: Entorno): Promise<Response> {
-	const respuesta = await env.ASSETS.fetch(request);
-	const tipo = respuesta.headers.get("Content-Type") ?? "";
-	if (respuesta.status !== 200 || !tipo.includes("text/html")) return respuesta;
-
-	let productos: Map<string, Producto>;
-	let fotos: Map<string, FotoPrincipal>;
-	let specs: Especificacion[] | null = null;
-	const slugFicha = RUTA_PRODUCTO.exec(new URL(request.url).pathname)?.[1];
-	try {
-		const [lista, principales] = await Promise.all([listarProductos(env.DB), fotosPrincipales(env.DB)]);
-		productos = new Map(lista.map((p) => [p.slug, p]));
-		fotos = principales;
-		const ficha = slugFicha ? productos.get(slugFicha) : undefined;
-		if (slugFicha && ficha && !ficha.visible) return noEncontrada(request, env);
-		if (ficha) specs = await especificaciones(env.DB, ficha.id);
-	} catch (e) {
-		console.log(JSON.stringify({ evento: "datos_vivos_error", mensaje: e instanceof Error ? e.message : "?" }));
-		return respuesta;
-	}
-	const ahora = new Date();
-	const vigente = new Map([...productos].map(([slug, p]) => [slug, precioVigente(p, ahora)]));
-
-	const fotoFicha = slugFicha ? fotos.get(slugFicha) : undefined;
-	const grandeFicha = fotoFicha ? DOMINIO + variantes(fotoFicha).at(-1)?.url : undefined;
-
-	let ld = "";
-	const reescritor = new HTMLRewriter()
-		.on("img[data-foto]", {
-			element(el) {
-				const f = fotos.get(el.getAttribute("data-foto") ?? "");
-				if (!f) return;
-				const vs = variantes(f);
-				const tope = el.getAttribute("fetchpriority") === "high" ? Infinity : 768; // tarjetas: hasta 768 px
-				const usar = vs.filter((x) => x.ancho <= tope);
-				const lista = usar.length ? usar : vs.slice(0, 1);
-				const src = lista.find((x) => x.ancho >= 600) ?? lista[lista.length - 1];
-				el.setAttribute("src", src.url);
-				el.setAttribute("srcset", lista.map((x) => `${x.url} ${x.ancho}w`).join(", "));
-				el.setAttribute("width", String(src.ancho));
-				el.setAttribute("height", String(src.alto));
-				if (f.alt) el.setAttribute("alt", f.alt);
-			},
-		})
-		.on("li.tarjeta[data-slug]", {
-			element(el) {
-				const p = productos.get(el.getAttribute("data-slug") ?? "");
-				if (p && !p.visible) el.remove();
-			},
-		})
-		.on("[data-precio]", {
-			element(el) {
-				const slug = el.getAttribute("data-precio") ?? "";
-				const p = productos.get(slug);
-				const v = vigente.get(slug);
-				if (!p || !v) return;
-				el.setInnerContent(htmlPrecio(v), { html: true });
-				const e = etiquetas(p, v);
-				if (e) el.after(e, { html: true });
-			},
-		})
-		.on("a[data-precio-base]", {
-			element(el) {
-				const v = slugFicha ? vigente.get(slugFicha) : undefined;
-				const base = Number(el.getAttribute("data-precio-base"));
-				if (!v || !base || base === v.precio) return;
-				const antes = encodeURIComponent(formatoClp(base));
-				const despues = encodeURIComponent(formatoClp(v.precio));
-				for (const atributo of ["href", "data-mensaje"]) {
-					const valor = el.getAttribute(atributo);
-					if (valor) el.setAttribute(atributo, valor.split(antes).join(despues));
-				}
-				el.setAttribute("data-precio-base", String(v.precio));
-			},
-		})
-		.on("[data-descripcion]", {
-			element(el) {
-				const p = productos.get(el.getAttribute("data-descripcion") ?? "");
-				if (p?.short_desc) el.setInnerContent(p.short_desc);
-			},
-		})
-		.on("table[data-specs]", {
-			element(el) {
-				if (!specs?.length) return;
-				el.append(specs.map((s) => `<tr><th scope="row">${escapar(s.k)}</th><td>${escapar(s.v)}</td></tr>`).join(""), {
-					html: true,
-				});
-			},
-		});
-
-	if (grandeFicha) {
-		reescritor.on('meta[property="og:image"], meta[name="twitter:image"]', {
-			element(el) {
-				el.setAttribute("content", grandeFicha);
-			},
-		});
-	}
-
-	if (slugFicha && productos.has(slugFicha)) {
-		const p = productos.get(slugFicha) as Producto;
-		const v = vigente.get(slugFicha) as PrecioVigente;
-		reescritor.on('script[type="application/ld+json"]', {
-			text(trozo) {
-				ld += trozo.text;
-				trozo.remove();
-				if (trozo.lastInTextNode) {
-					let salida = ld;
-					try {
-						salida = ajustarLd(ld, p, v, grandeFicha);
-					} catch {
-						/* JSON-LD inesperado: se deja como estaba */
-					}
-					trozo.after(salida, { html: true });
-					ld = "";
-				}
-			},
-		});
-	}
-
-	const r = reescritor.transform(respuesta);
+function sinCache(r: Response): Response {
 	const salida = new Response(r.body, r);
-	// El precio cambia sin redesplegar: que el navegador revalide siempre.
+	// El catálogo cambia sin redesplegar: que el navegador revalide siempre.
 	salida.headers.set("Cache-Control", "no-cache");
 	salida.headers.delete("ETag");
 	return salida;
+}
+
+async function catalogo(env: Entorno): Promise<DatosProducto[]> {
+	const [lista, fotos] = await Promise.all([listarProductos(env.DB), fotosPrincipales(env.DB)]);
+	const ahora = new Date();
+	return lista.map((p) => ({ p, v: precioVigente(p, ahora), foto: fotos.get(p.slug) }));
+}
+
+async function ficha(request: Request, env: Entorno, slug: string): Promise<Response> {
+	let todos: DatosProducto[];
+	let pl: Plantillas;
+	try {
+		[todos, pl] = await Promise.all([catalogo(env), cargarPlantillas(env, request.url)]);
+	} catch (e) {
+		registrarError(e);
+		return env.ASSETS.fetch(request);
+	}
+	const d = todos.find((x) => x.p.slug === slug);
+	if (!d) {
+		const destino = await redireccion(env.DB, `/producto/${slug}/`).catch(() => null);
+		if (destino) return conCabeceras(new Response(null, { status: 301, headers: { Location: destino } }));
+		return noEncontrada(request, env);
+	}
+	if (!d.p.visible) return noEncontrada(request, env);
+	const html = fichaHtml(d, await especificaciones(env.DB, d.p.id), todos, pl);
+	const cabeceras = new Headers(pl.cabeceras);
+	cabeceras.set("Content-Type", "text/html; charset=utf-8");
+	cabeceras.delete("Content-Length");
+	return sinCache(new Response(request.method === "HEAD" ? null : html, { status: 200, headers: cabeceras }));
+}
+
+async function listados(request: Request, env: Entorno): Promise<Response> {
+	const respuesta = await env.ASSETS.fetch(request);
+	const tipo = respuesta.headers.get("Content-Type") ?? "";
+	if (respuesta.status !== 200 || !tipo.includes("text/html")) return respuesta;
+	let visibles: DatosProducto[];
+	let pl: Plantillas;
+	try {
+		const [todos, plantillas] = await Promise.all([catalogo(env), cargarPlantillas(env, request.url)]);
+		visibles = todos.filter((x) => x.p.visible);
+		pl = plantillas;
+	} catch (e) {
+		registrarError(e);
+		return respuesta;
+	}
+	const r = new HTMLRewriter()
+		.on("ul[data-lista]", {
+			element(el) {
+				const lista = el.getAttribute("data-lista") ?? "";
+				const elegidos =
+					lista === "todos"
+						? visibles
+						: lista === "destacados"
+							? visibles.filter((x) => x.p.featured)
+							: visibles.filter((x) => x.p.category_slug === lista);
+				// En la tienda y las categorías, las 2 primeras fotos cargan con prioridad (como diseno.py).
+				const prioridad = lista !== "destacados";
+				el.setInnerContent(elegidos.map((x, i) => tarjetaHtml(x, pl, prioridad && i < 2)).join(""), { html: true });
+			},
+		})
+		.on("[data-cuantos]", {
+			element(el) {
+				const cat = el.getAttribute("data-cuantos");
+				const n = visibles.filter((x) => x.p.category_slug === cat).length;
+				el.setInnerContent(n === 1 ? "1 producto" : `${n} productos`);
+			},
+		})
+		.transform(respuesta);
+	return sinCache(r);
+}
+
+async function sitemap(request: Request, env: Entorno): Promise<Response> {
+	const respuesta = await env.ASSETS.fetch(request);
+	if (respuesta.status !== 200) return respuesta;
+	const texto = await respuesta.text();
+	let productos: string;
+	try {
+		const { results } = await env.DB.prepare("SELECT slug FROM products WHERE visible = 1 ORDER BY sort, id").all<{
+			slug: string;
+		}>();
+		productos = results.map((r) => `  <url><loc>${DOMINIO}/producto/${r.slug}/</loc></url>\n`).join("");
+	} catch (e) {
+		registrarError(e);
+		return new Response(texto, respuesta);
+	}
+	const sinProductos = texto.replace(/ {2}<url><loc>[^<]*\/producto\/[^<]*<\/loc><\/url>\n/g, "");
+	const salida = sinProductos.replace("</urlset>", () => productos + "</urlset>");
+	const r = new Response(salida, respuesta);
+	r.headers.delete("Content-Length");
+	return sinCache(r);
+}
+
+export async function conDatosVivos(request: Request, env: Entorno): Promise<Response> {
+	const { pathname } = new URL(request.url);
+	// Las plantillas son internas: solo el Worker las lee (env.ASSETS no pasa por aquí).
+	if (pathname.startsWith("/_plantillas/")) return noEncontrada(request, env);
+	if (pathname === "/sitemap.xml") return sitemap(request, env);
+	const sinBarra = PRODUCTO_SIN_BARRA.exec(pathname);
+	if (sinBarra) return conCabeceras(new Response(null, { status: 301, headers: { Location: `/producto/${sinBarra[1]}/` } }));
+	const m = RUTA_PRODUCTO.exec(pathname);
+	if (m) return ficha(request, env, m[1]);
+	if (pathname.startsWith("/producto/")) return env.ASSETS.fetch(request);
+	return listados(request, env);
 }

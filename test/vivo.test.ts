@@ -1,7 +1,8 @@
 import { env, SELF } from "cloudflare:test";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Entorno } from "../src/entorno";
-import { ajustarLd, conDatosVivos } from "../src/vivo";
+import { ldFicha } from "../src/plantillas";
+import { conDatosVivos } from "../src/vivo";
 
 const BASE = "https://prueba.corvimet.workers.dev";
 const pagina = async (ruta: string) => {
@@ -70,7 +71,7 @@ describe("datos vivos en las páginas", () => {
 		await sql("UPDATE products SET short_desc = ? WHERE id = ?", "Cercha <b>vibradora</b> & más", id);
 		await sql("INSERT INTO product_specs (product_id, k, v, sort) VALUES (?, ?, ?, 0)", id, "Largo", "3 m <script>");
 		const { html } = await pagina("/producto/cercha-vibradora/");
-		expect(html).toContain("Cercha &lt;b&gt;vibradora&lt;/b&gt; &amp; más");
+		expect(html).toContain("Cercha &#60;b&#62;vibradora&#60;/b&#62; &#38; más");
 		expect(html).toContain('<th scope="row">Largo</th><td>3 m &#60;script&#62;</td>');
 	});
 
@@ -90,12 +91,12 @@ describe("datos vivos en las páginas", () => {
 
 describe("JSON-LD", () => {
 	it("escapa < para que no pueda cerrar el <script>", () => {
-		const salida = ajustarLd(
-			JSON.stringify({ "@type": "Product", name: "</script><b>", offers: { price: 1 } }),
-			{ sold_out: 0 } as never,
-			{ precio: 2, normal: 2, oferta: false, hasta: null },
+		const salida = ldFicha(
+			{ p: { name: "</script><b>", slug: "x", short_desc: "", sold_out: 0, sku: null } as never, v: { precio: 2, normal: 2, oferta: false, hasta: null } },
+			{ slug: "placas", nombre: "Placas", corto: "Placas" },
+			"https://corvimet.cl/a.webp",
 		);
 		expect(salida).not.toContain("</script>");
-		expect(JSON.parse(salida).offers.price).toBe(2);
+		expect(JSON.parse(salida)["@graph"][0].offers.price).toBe(2);
 	});
 });
