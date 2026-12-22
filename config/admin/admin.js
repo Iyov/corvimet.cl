@@ -10,7 +10,8 @@
 
   var CAMPOS = {
     price_clp: "Precio", sale_price_clp: "Precio de oferta", sale_from: "Oferta desde", sale_to: "Oferta hasta",
-    visible: "Visible", sold_out: "Agotado", short_desc: "Descripción", specs: "Ficha técnica"
+    visible: "Visible", sold_out: "Agotado", short_desc: "Descripción", specs: "Ficha técnica",
+    foto_subida: "Foto subida", foto_borrada: "Foto borrada", foto_principal: "Foto principal", foto_alt: "Texto de foto", foto_orden: "Orden de fotos"
   };
 
   var FECHA = { dateStyle: "long", timeStyle: "short" };
@@ -149,6 +150,8 @@
       vaciar($("specs"));
       actual.especificaciones.forEach(function (s) { filaSpec(s.k, s.v); });
       $("ver-producto").href = "/producto/" + actual.slug + "/";
+      pintarFotos(actual.fotos || []);
+      $("estado-fotos").textContent = "";
       limpiarErrores();
       previa();
       mostrar("editor");
@@ -244,6 +247,154 @@
     }).catch(function () {
       aviso("Sin conexión: no se guardó. Inténtalo de nuevo.", "error");
     }).then(function () { boton.disabled = false; });
+  });
+
+  // ---------- fotos
+  var ANCHOS = [480, 768, 1200, 1600];
+
+  function rutaFotos(id) {
+    return "/api/admin/productos/" + encodeURIComponent(actual.slug) + "/fotos" + (id ? "/" + id : "");
+  }
+
+  function respuestaFotos(d) {
+    if (d.ok) { pintarFotos(d.fotos); return true; }
+    var campos = d.campos ? Object.keys(d.campos).map(function (k) { return d.campos[k]; }).join(" ") : "";
+    $("estado-fotos").textContent = campos || errorGeneral(d);
+    return false;
+  }
+
+  function accionFoto(id, metodo, cuerpo) {
+    var opciones = { method: metodo };
+    if (cuerpo) {
+      opciones.headers = { "Content-Type": "application/json" };
+      opciones.body = JSON.stringify(cuerpo);
+    }
+    return api(rutaFotos(id), opciones).then(respuestaFotos).catch(function () {
+      $("estado-fotos").textContent = "Sin conexión: no se guardó.";
+    });
+  }
+
+  function pintarFotos(fotos) {
+    var lista = $("lista-fotos");
+    vaciar(lista);
+    if (!fotos.length) {
+      lista.appendChild(el("li", { clase: "nota", texto: "Sin fotos subidas: el sitio muestra la foto actual." }));
+      return;
+    }
+    fotos.forEach(function (f, i) {
+      var alt = el("input", { value: f.alt, maxlength: "160", "aria-label": "Texto alternativo" });
+      var guardarAlt = el("button", { type: "button", texto: "Guardar texto" });
+      guardarAlt.addEventListener("click", function () { accionFoto(f.id, "PATCH", { alt: alt.value }); });
+      var acciones = el("div", { clase: "foto-acciones" });
+      if (!f.principal) {
+        var principal = el("button", { type: "button", texto: "Usar como principal" });
+        principal.addEventListener("click", function () { accionFoto(f.id, "PATCH", { principal: true }); });
+        acciones.appendChild(principal);
+      } else {
+        acciones.appendChild(el("span", { clase: "chip oferta", texto: "Principal" }));
+      }
+      if (i > 0) {
+        var arriba = el("button", { type: "button", texto: "↑", "aria-label": "Mover antes" });
+        arriba.addEventListener("click", function () { accionFoto(f.id, "PATCH", { orden: "arriba" }); });
+        acciones.appendChild(arriba);
+      }
+      if (i < fotos.length - 1) {
+        var abajo = el("button", { type: "button", texto: "↓", "aria-label": "Mover después" });
+        abajo.addEventListener("click", function () { accionFoto(f.id, "PATCH", { orden: "abajo" }); });
+        acciones.appendChild(abajo);
+      }
+      var borrar = el("button", { type: "button", clase: "peligro", texto: "Borrar" });
+      borrar.addEventListener("click", function () {
+        if (!borrar.classList.contains("confirmar")) {
+          borrar.classList.add("confirmar");
+          borrar.textContent = "¿Borrar? Confirmar";
+          return;
+        }
+        accionFoto(f.id, "DELETE");
+      });
+      acciones.appendChild(borrar);
+      lista.appendChild(el("li", { clase: "foto" + (f.principal ? " principal" : "") }, [
+        el("img", { src: f.miniatura, alt: f.alt || "Foto de " + actual.nombre, width: "480", height: String(Math.round(480 * f.alto / f.ancho)) }),
+        el("label", {}, ["Texto alternativo", alt]),
+        guardarAlt,
+        acciones
+      ]));
+    });
+  }
+
+  function aBlob(canvas, tipo, calidad) {
+    return new Promise(function (ok) { canvas.toBlob(ok, tipo, calidad); });
+  }
+
+  // Redimensiona en el navegador: corrige la orientación, quita los metadatos (EXIF, GPS) y genera cada ancho.
+  function prepararFoto(archivo) {
+    if (archivo.size > 25 * 1024 * 1024) return Promise.reject(new Error("La foto pesa más de 25 MB."));
+    return createImageBitmap(archivo, { imageOrientation: "from-image" }).then(function (bmp) {
+      var W = bmp.width, H = bmp.height;
+      var anchos = ANCHOS.filter(function (w) { return w <= W; });
+      if (!anchos.length) throw new Error("La foto debe medir al menos 480 px de ancho.");
+      var formato = null;
+      var datos = new FormData();
+      var cadena = Promise.resolve();
+      anchos.forEach(function (w) {
+        cadena = cadena.then(function () {
+          var h = Math.round(w * H / W);
+          var c = document.createElement("canvas");
+          c.width = w; c.height = h;
+          var ctx = c.getContext("2d");
+          ctx.imageSmoothingQuality = "high";
+          ctx.drawImage(bmp, 0, 0, w, h);
+          var intento = formato === "jpg" ? aBlob(c, "image/jpeg", 0.85) : aBlob(c, "image/webp", 0.82);
+          return intento.then(function (b) {
+            if (!b || b.type !== "image/webp") {
+              // El navegador no codifica WebP (Safari antiguo): todo en JPEG
+              formato = "jpg";
+              return aBlob(c, "image/jpeg", 0.85);
+            }
+            formato = "webp";
+            return b;
+          }).then(function (b) {
+            datos.append("w" + w, b, "foto-" + w + "." + (formato === "jpg" ? "jpg" : "webp"));
+          });
+        });
+      });
+      return cadena.then(function () {
+        var mayor = anchos[anchos.length - 1];
+        datos.append("ancho", String(mayor));
+        datos.append("alto", String(Math.round(mayor * H / W)));
+        datos.append("alt", actual.nombre);
+        bmp.close();
+        // Si hubo que pasar a JPEG a mitad de camino, se rehace todo en JPEG
+        var tipos = [];
+        datos.forEach(function (v) { if (v instanceof Blob) tipos.push(v.type); });
+        if (tipos.some(function (t) { return t !== tipos[0]; })) throw new Error("reintentar-jpeg");
+        return datos;
+      });
+    });
+  }
+
+  $("subir-fotos").addEventListener("change", function (ev) {
+    var archivos = Array.prototype.slice.call(ev.target.files || []);
+    ev.target.value = "";
+    var estado = $("estado-fotos");
+    var cadena = Promise.resolve();
+    archivos.forEach(function (archivo, i) {
+      cadena = cadena.then(function () {
+        estado.textContent = "Preparando y subiendo foto " + (i + 1) + " de " + archivos.length + "…";
+        return prepararFoto(archivo).then(function (datos) {
+          return api(rutaFotos(), { method: "POST", body: datos });
+        }).then(function (d) {
+          if (!respuestaFotos(d)) throw new Error("detener");
+        });
+      });
+    });
+    cadena.then(function () {
+      if (archivos.length) estado.textContent = archivos.length === 1 ? "Foto subida y publicada." : "Fotos subidas y publicadas.";
+    }).catch(function (e) {
+      if (e && e.message !== "detener") estado.textContent = e.message === "reintentar-jpeg"
+        ? "No se pudo preparar la foto en este navegador. Prueba con Chrome o Edge."
+        : (e && e.message) || "No se pudo subir la foto.";
+    });
   });
 
   // ---------- historial

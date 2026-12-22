@@ -276,6 +276,8 @@ Si se superan los límites, el plan Workers Paid parte en unos USD 5 al mes.
 
 La carga inicial es `migrations/0002_semilla.sql`, generada desde `config/catalogo.json`.
 
+**Fotos (`migrations/0003_fotos.sql`, 2026-12-21):** `product_images` agrega `ext` (`webp` o `jpg`), `widths` (anchos generados, p. ej. `480,768,1200`), `width`, `height`, `created_at` y `created_by`, con `r2_key` único. La clave en R2 es `productos/<slug>/<huella>-<ancho>.<ext>`, donde la huella son 16 caracteres del SHA-256 de la variante más grande. Mientras un producto no tenga fotos en R2 se sigue mostrando la de `image_base`.
+
 
 ```sql
 CREATE TABLE categories (
@@ -324,7 +326,9 @@ CREATE TABLE settings (k TEXT PRIMARY KEY, v TEXT);   -- despacho, correo de avi
 | `/api/admin/yo` | GET | Correo del administrador conectado | Access + JWT |
 | `/api/admin/productos`, `/api/admin/productos/:slug` | GET, PATCH | Lista con precio vigente; edición de precio, oferta, visible, agotado, descripción y ficha técnica, con auditoría por campo (hecho, 2026-12-21). Crear productos y cambiar el slug (con 301) quedan para el siguiente PR | Access + JWT + `Origin` + JSON ≤ 32 KB |
 | `/api/admin/historial` | GET | Bitácora de auditoría (últimos 200) | Access + JWT |
-| `/api/admin/images` | POST | Subida a R2 | Access + validación |
+| `/api/admin/productos/:slug/fotos` | GET, POST | Lista y subida de una foto (`multipart/form-data`: `alt`, `ancho`, `alto` y variantes `w480`, `w768`, `w1200`, `w1600`), hecho 2026-12-21 | Access + JWT + `Origin`, ≤ 2 MB por variante y 8 MB por subida, 12 fotos por producto, tipo por los bytes |
+| `/api/admin/productos/:slug/fotos/:id` | PATCH, DELETE | Texto alternativo, principal y orden; borrado (primero D1, luego R2) | Access + JWT + `Origin`, con auditoría |
+| `/media/productos/*` | GET | Fotos desde R2, inmutables por 1 año | Pública; solo claves con el formato exacto, `nosniff`, `CSP: sandbox` |
 | `/api/admin/orders`, `/api/admin/orders/:id` | GET, PATCH | Pedidos y cambio de estado | Access |
 | `/api/admin/settings` | GET, PATCH | Despacho y avisos | Access |
 
@@ -397,7 +401,7 @@ Límites de `_headers`: 100 reglas y 2.000 caracteres por línea (`verify.py` lo
 - Formulario de contacto: el correo de confirmación va a una dirección no verificada, así que **no repite** nada de lo escrito por el remitente (ni nombre ni mensaje); así el formulario no sirve para enviar texto arbitrario a terceros desde `@corvimet.cl`. Correos solo en texto plano; el nombre se limpia de saltos de línea antes de ir al asunto. Los logs registran eventos, sin datos personales.
 - Datos personales: solo los necesarios para despacho y boleta (Ley 19.628 y Ley 21.719). Retención propuesta de 5 años para pedidos (respaldo tributario), configurable.
 - Respaldos: D1 Time Travel y export periódico a R2.
-- Fotos: tipo (JPEG, PNG o WebP) y tamaño validados; servidas desde R2 con `Content-Type` correcto y `nosniff`.
+- Fotos: el navegador del administrador las achica a 480, 768, 1200 y 1600 px y las vuelve a codificar en WebP (o JPEG si no puede), lo que también borra los metadatos EXIF (ubicación GPS, modelo de cámara). El servidor no confía en eso: revisa el tipo por los primeros bytes (solo WebP o JPEG), el tamaño, el ancho declarado y que cada variante sea del mismo tipo. Se sirven desde R2 con `Content-Type` fijo según la extensión, `nosniff`, `Cross-Origin-Resource-Policy: same-origin` y `Content-Security-Policy: sandbox`.
 
 ### 10.4 Panel de Cloudflare (no se versiona)
 SSL "Full (strict)", TLS mínimo 1.2, TLS 1.3, Always Use HTTPS, DNSSEC, WAF Managed Rules, Bot Fight Mode y 2FA obligatorio en la cuenta.
@@ -410,7 +414,7 @@ Requisitos RM-01 a RM-08 (§4.5). Procedimiento, runbook de 10 pasos y CSP de Go
 |---|---|---|
 | Estática | `tools/verify.py` | Sin scripts en línea, sin terceros no permitidos, referencias locales y límites de `_headers` |
 | Navegador | `tools/check-browser.mjs` (Chrome Canary, escritorio y `MOBILE=1`) | 0 violaciones de CSP, 0 errores JS, 0 respuestas 4xx inesperadas, capturas |
-| Worker | Vitest + `@cloudflare/vitest-plugin` (antes `vitest-pool-workers`, renombrado) | 64 pruebas al 2026-12-21. Hechas: formulario de contacto (24); precio vigente con bordes de fecha y horario de verano de Chile (11); JWT de Access (8); API del mantenedor con validación y auditoría que no se puede alterar (12); datos vivos en las páginas, incluida la caída de D1 (9). Pendientes (etapa 5): firma Flow, idempotencia y RUT |
+| Worker | Vitest + `@cloudflare/vitest-plugin` (antes `vitest-pool-workers`, renombrado) | 71 pruebas al 2026-12-21; fotos en R2 (7). Hechas: formulario de contacto (24); precio vigente con bordes de fecha y horario de verano de Chile (11); JWT de Access (8); API del mantenedor con validación y auditoría que no se puede alterar (12); datos vivos en las páginas, incluida la caída de D1 (9). Pendientes (etapa 5): firma Flow, idempotencia y RUT |
 | Integración | Flow sandbox | Compra completa: pagada, rechazada y confirmación duplicada |
 | Externa | securityheaders.com, Mozilla Observatory, Lighthouse | A+ en cabeceras; Core Web Vitals en verde |
 | SEO | Search Console | Sin aumento de 404 ni caída de impresiones respecto de la línea base |

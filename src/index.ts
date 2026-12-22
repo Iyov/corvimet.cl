@@ -5,6 +5,7 @@ import { manejarAdmin } from "./admin";
 import { json } from "./cabeceras";
 import { manejarContacto } from "./contacto";
 import type { Entorno } from "./entorno";
+import { servirMedia } from "./fotos";
 import { conDatosVivos, esPaginaConDatos } from "./vivo";
 
 export default {
@@ -15,6 +16,9 @@ export default {
 		}
 		if (pathname.startsWith("/api/admin/")) {
 			return manejarAdmin(request, env);
+		}
+		if (pathname.startsWith("/media/")) {
+			return servirMedia(request, env);
 		}
 		if (pathname.startsWith("/api/")) {
 			return json({ ok: false, error: "no_encontrado" }, 404);

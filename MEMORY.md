@@ -3,7 +3,8 @@
 Registro de decisiones, estado y aprendizajes. Las entradas nuevas van arriba.
 
 ## Estado actual (2026-12-21)
-- Etapa 3: diseño nuevo **aprobado** por Patricio (WhatsApp, 2026-12-13) y publicado en la raíz de prueba; las páginas de WordPress ya no se publican. El cliente confirmó que entregará las fichas técnicas, fotos, IVA, uso de las unidades motrices y motores del trompo Eco y la placa (datos aún no recibidos). Patricio autorizó pedir a Camilo los accesos de NIC Chile y cPanelHost.
+- Etapa 4: base publicada; fotos en R2 listas en un PR que espera que se active R2 en el panel de Cloudflare.
+- Etapa 3: diseño nuevo **aprobado** por Patricio (WhatsApp, 2026-12-13) y publicado en la raíz de prueba; las páginas de WordPress ya no se publican. El cliente confirmó que entregará las fichas técnicas, fotos, IVA, uso de las unidades motrices y motores del trompo Eco y la placa (datos aún no recibidos). Accesos de NIC Chile y cPanelHost pedidos por correo al encargado el 2026-12-21 (autorizado por Patricio); a la espera de respuesta. Casillas @corvimet.cl en uso: cperalta@, contacto@ y fcortes@ (hay que mantenerlas al migrar el DNS).
 - Etapa 1 terminada (PR #5 a #10). Etapa 2 publicada en https://prueba.corvimet.workers.dev salvo lo que depende del cliente (PR #12 a #17): cotizar por WhatsApp, SEO on-page, WebP y formulario simulado. Informe N.º 3 y planilla de fichas técnicas listos para enviar; a la espera de las fichas, IVA, unidades motrices, accesos NIC Chile/cPanelHost y aprobación de Workers Paid.
 - `main` protegida con un ruleset (PR obligatorio y check `verify`); cada PR se aprueba en cuanto pasan los checks.
 
@@ -38,7 +39,8 @@ Propuesta **aprobada** por Patricio y Giselle el 2026-11-28. Se avanza una tarea
 - [ ] **En curso:** Etapa 4: mantenedor (Worker + D1 + R2 + Access)
   - [x] Base (2026-12-21): D1 `corvimet` y `corvimet-preview` (migraciones 0001 esquema + 0002 carga inicial de los 18 productos, aplicadas en ambas); `src/precio.ts` (precio vigente único, ofertas en hora de Chile guardadas en UTC); `src/access.ts` (JWT de Access, falla cerrado sin `ACCESS_AUD`); API `/api/admin/{yo,productos,productos/:slug,historial}` con auditoría por campo; `src/vivo.ts` (HTMLRewriter con precio, oferta, agotado, visible, descripción, ficha técnica, WhatsApp y JSON-LD; si D1 falla sirve el estático); panel `/admin` (`config/admin/`). 64 pruebas
   - [ ] **Crear la aplicación de Access** "Mantenedor" para `/admin` y `/api/admin` en `prueba.corvimet.workers.dev` y las previews, y poner su AUD en `ACCESS_AUD` (sin eso la API responde 403). Falta la lista de correos de administradores del cliente
-  - [ ] Siguiente PR: fotos a R2 (subida, validación, variantes), crear producto, cambiar nombre y slug con 301 (tabla `redirects`), configuración de despacho; pedidos llegan con la etapa 5
+  - [x] Fotos en R2 (2026-12-21, rama `etapa4-fotos-r2`, PR abierto **sin unir**): migración 0003 (solo local), `src/fotos.ts` (subida, alt, principal, orden, borrado y `/media/*`), variantes 480/768/1200/1600 hechas en el navegador, foto principal en tarjetas, ficha, `og:image` y JSON-LD. 71 pruebas. **Bloqueado:** R2 no está activado en la cuenta (código 10042); hay que activarlo en el panel, crear `corvimet-media` y `corvimet-media-preview`, aplicar 0003 en preview y producción, y recién ahí unir
+  - [ ] Siguiente PR: crear producto, cambiar nombre y slug con 301 (tabla `redirects`), configuración de despacho; pedidos llegan con la etapa 5
 - [ ] Etapa 5: tienda con Flow
 - [ ] Publicación: Google, DNS/NIC Chile, correo, seguimiento SEO 8 semanas
   - [x] Línea base SEO externa (2026-12-21, [docs/06-linea-base-seo.md](docs/06-linea-base-seo.md)): las 54 URL del sitemap de WordPress terminan en una página del sitio nuevo (se agregaron 301 de `/finalizar-compra/` y `/wp-sitemap-*`); corvimet.cl casi no aparece en buscadores; la marca se ve por Sodimac y Easy. **Falta:** verificar Search Console por DNS antes de cambiar los NS y exportar sus 16 meses
@@ -70,6 +72,8 @@ Propuesta **aprobada** por Patricio y Giselle el 2026-11-28. Se avanza una tarea
 ## Decisiones
 | Fecha | Decisión | Motivo |
 |---|---|---|
+| 2026-12-21 | Las variantes de las fotos (480, 768, 1200 y 1600 px, WebP 0,82 o JPEG 0,85) se generan en el navegador del administrador con `createImageBitmap` + canvas; el servidor solo valida bytes, tamaño y ancho. Recodificar borra el EXIF | Workers no tiene un redimensionador gratis (Images es de pago) y así no se publica la ubicación GPS de las fotos tomadas con el celular |
+| 2026-12-21 | Fotos en R2 con clave `productos/<slug>/<huella>-<ancho>.<ext>` e inmutables por 1 año; `/media/*` solo acepta claves con ese formato. Al borrar: primero D1, luego R2 | La huella permite caché eterna sin invalidar; si falla R2 queda un archivo huérfano, nunca una foto rota |
 | 2026-12-21 | D1 es la fuente de verdad de precio, oferta, visible, agotado, descripción y ficha técnica; el HTML estático (desde `config/catalogo.json`) es el respaldo si D1 falla. Las páginas con precio pasan por el Worker (`run_worker_first`) con `Cache-Control: no-cache` | Los cambios del mantenedor se ven al guardar, sin redesplegar (D10) |
 | 2026-12-21 | Ofertas guardadas en UTC y editadas en hora de Chile; una oferta "hasta" las 00:00 se muestra como terminada el día anterior | Evitar errores con el horario de verano y mostrar el último día real |
 | 2026-12-21 | Acceso local al mantenedor solo con `ADMIN_DEV_EMAIL` en `.dev.vars` **y** host `localhost`; `verify.py` lo prohíbe en `wrangler.jsonc` | Probar el panel sin Access sin abrir una puerta en producción |
@@ -103,6 +107,7 @@ Propuesta **aprobada** por Patricio y Giselle el 2026-11-28. Se avanza una tarea
 | 2026-11-18 | Sin COEP ni Trusted Types | Rompen el iframe de Maps y jQuery/Elementor (ver SSD §4.2) |
 
 ## Aprendizajes
+- `wrangler r2 bucket create` falla con `Please enable R2 through the Cloudflare Dashboard. [code: 10042]` si R2 no se activó en el panel; un despliegue con un binding R2 a un bucket que no existe también falla.
 - `wrangler d1 migrations apply` no lee las bases de `previews.d1_databases`: se usa `-c wrangler.d1-preview.jsonc`.
 - Matar `wrangler dev` por el puerto deja vivo `workerd`, y el siguiente `wrangler dev` queda colgado sin responder: detener también los procesos `workerd`.
 - Las pruebas de Vitest cargan `.dev.vars`: las variables que cambian el comportamiento (como `ADMIN_DEV_EMAIL`) se anulan en `vitest.config.ts`.

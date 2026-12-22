@@ -51,3 +51,15 @@ textarea { width: 100%; resize: vertical; }
   .spec { grid-template-columns: 1fr; }
   .lista th, .lista td { padding: .5rem; }
 }
+.fotos-caja { margin-bottom: 1rem; }
+.fotos { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: .75rem; }
+.foto { border: 1px solid var(--borde); border-radius: 10px; padding: .6rem; display: grid; gap: .5rem; background: #fff; }
+.foto.principal { border-color: var(--negro); box-shadow: 0 0 0 2px var(--lima); }
+.foto img { width: 100%; height: 160px; object-fit: contain; background: var(--fondo); border-radius: 6px; }
+.foto-acciones { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
+.foto-acciones button { font: inherit; font-size: .9rem; padding: .35rem .6rem; border: 1px solid #b9b9b0; border-radius: 6px; background: #fff; cursor: pointer; }
+.foto-acciones .peligro { border-color: var(--rojo); color: var(--rojo); }
+.foto-acciones .peligro.confirmar { background: var(--rojo); color: #fff; }
+.foto label { font-size: .85rem; color: var(--suave); }
+.foto input { width: 100%; font-weight: 400; color: #1d1d1b; }
+.foto > button { font: inherit; font-size: .9rem; padding: .35rem .6rem; border: 1px solid #b9b9b0; border-radius: 6px; background: #fff; cursor: pointer; justify-self: start; }

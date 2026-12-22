@@ -4,9 +4,12 @@
 
 import { especificaciones, type Especificacion, listarProductos, type Producto } from "./catalogo";
 import type { Entorno } from "./entorno";
+import { type FotoPrincipal, fotosPrincipales, variantes } from "./fotos";
 import { formatoClp, precioVigente, type PrecioVigente, ultimoDiaChile } from "./precio";
 
 const RUTA_PRODUCTO = /^\/producto\/([a-z0-9-]+)\/$/;
+/** Dominio final: igual que las URL absolutas del SEO estático (tools/diseno.py). */
+const DOMINIO = "https://corvimet.cl";
 
 /** Páginas con precios: portada, tienda, categorías y fichas. */
 export function esPaginaConDatos(pathname: string): boolean {
@@ -41,11 +44,12 @@ async function noEncontrada(request: Request, env: Entorno): Promise<Response> {
 }
 
 /** Actualiza el JSON-LD Product de la ficha: precio vigente, fin de la oferta y disponibilidad. */
-export function ajustarLd(texto: string, p: Producto, v: PrecioVigente): string {
+export function ajustarLd(texto: string, p: Producto, v: PrecioVigente, imagen?: string): string {
 	const ld = JSON.parse(texto) as Record<string, unknown> | Record<string, unknown>[];
 	const nodos = Array.isArray(ld) ? ld : Array.isArray(ld["@graph"]) ? (ld["@graph"] as Record<string, unknown>[]) : [ld];
 	for (const n of nodos) {
 		if (n["@type"] !== "Product" || typeof n.offers !== "object" || n.offers === null) continue;
+		if (imagen) n.image = [imagen];
 		const o = n.offers as Record<string, unknown>;
 		o.price = v.precio;
 		o.availability = p.sold_out ? "https://schema.org/OutOfStock" : "https://schema.org/InStock";
@@ -62,10 +66,13 @@ export async function conDatosVivos(request: Request, env: Entorno): Promise<Res
 	if (respuesta.status !== 200 || !tipo.includes("text/html")) return respuesta;
 
 	let productos: Map<string, Producto>;
+	let fotos: Map<string, FotoPrincipal>;
 	let specs: Especificacion[] | null = null;
 	const slugFicha = RUTA_PRODUCTO.exec(new URL(request.url).pathname)?.[1];
 	try {
-		productos = new Map((await listarProductos(env.DB)).map((p) => [p.slug, p]));
+		const [lista, principales] = await Promise.all([listarProductos(env.DB), fotosPrincipales(env.DB)]);
+		productos = new Map(lista.map((p) => [p.slug, p]));
+		fotos = principales;
 		const ficha = slugFicha ? productos.get(slugFicha) : undefined;
 		if (slugFicha && ficha && !ficha.visible) return noEncontrada(request, env);
 		if (ficha) specs = await especificaciones(env.DB, ficha.id);
@@ -76,8 +83,27 @@ export async function conDatosVivos(request: Request, env: Entorno): Promise<Res
 	const ahora = new Date();
 	const vigente = new Map([...productos].map(([slug, p]) => [slug, precioVigente(p, ahora)]));
 
+	const fotoFicha = slugFicha ? fotos.get(slugFicha) : undefined;
+	const grandeFicha = fotoFicha ? DOMINIO + variantes(fotoFicha).at(-1)?.url : undefined;
+
 	let ld = "";
 	const reescritor = new HTMLRewriter()
+		.on("img[data-foto]", {
+			element(el) {
+				const f = fotos.get(el.getAttribute("data-foto") ?? "");
+				if (!f) return;
+				const vs = variantes(f);
+				const tope = el.getAttribute("fetchpriority") === "high" ? Infinity : 768; // tarjetas: hasta 768 px
+				const usar = vs.filter((x) => x.ancho <= tope);
+				const lista = usar.length ? usar : vs.slice(0, 1);
+				const src = lista.find((x) => x.ancho >= 600) ?? lista[lista.length - 1];
+				el.setAttribute("src", src.url);
+				el.setAttribute("srcset", lista.map((x) => `${x.url} ${x.ancho}w`).join(", "));
+				el.setAttribute("width", String(src.ancho));
+				el.setAttribute("height", String(src.alto));
+				if (f.alt) el.setAttribute("alt", f.alt);
+			},
+		})
 		.on("li.tarjeta[data-slug]", {
 			element(el) {
 				const p = productos.get(el.getAttribute("data-slug") ?? "");
@@ -124,6 +150,14 @@ export async function conDatosVivos(request: Request, env: Entorno): Promise<Res
 			},
 		});
 
+	if (grandeFicha) {
+		reescritor.on('meta[property="og:image"], meta[name="twitter:image"]', {
+			element(el) {
+				el.setAttribute("content", grandeFicha);
+			},
+		});
+	}
+
 	if (slugFicha && productos.has(slugFicha)) {
 		const p = productos.get(slugFicha) as Producto;
 		const v = vigente.get(slugFicha) as PrecioVigente;
@@ -134,7 +168,7 @@ export async function conDatosVivos(request: Request, env: Entorno): Promise<Res
 				if (trozo.lastInTextNode) {
 					let salida = ld;
 					try {
-						salida = ajustarLd(ld, p, v);
+						salida = ajustarLd(ld, p, v, grandeFicha);
 					} catch {
 						/* JSON-LD inesperado: se deja como estaba */
 					}

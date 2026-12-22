@@ -113,12 +113,15 @@ def variantes(base: str):
     return lista
 
 
-def img(base: str, alt: str, sizes: str, clase: str = "", max_ancho: int = 1600, prioridad: bool = False) -> str:
+def img(base: str, alt: str, sizes: str, clase: str = "", max_ancho: int = 1600, prioridad: bool = False,
+        foto: str = "") -> str:
     vs = [v for v in variantes(base) if v[1] <= max_ancho] or variantes(base)[:1]
     src, w, h = next((v for v in vs if v[1] >= 600), vs[-1])
     srcset = ", ".join(f"{url} {ancho}w" for url, ancho, _ in vs)
     carga = 'fetchpriority="high"' if prioridad else 'loading="lazy"'
     cls = f' class="{clase}"' if clase else ""
+    # data-foto: el Worker la cambia por la foto principal subida desde el mantenedor (src/vivo.ts)
+    cls += f' data-foto="{foto}"' if foto else ""
     return (f'<img{cls} src="{src}" srcset="{srcset}" sizes="{sizes}" width="{w}" height="{h}" '
             f'alt="{escape(alt)}" {carga} decoding="async">')
 
@@ -273,7 +276,7 @@ def tarjeta(p: dict, prioridad: bool = False) -> str:
     det = f'<p class="tarjeta-det">{" · ".join(detalles)}</p>' if detalles else ""
     return f"""<li class="tarjeta" data-slug="{p['slug']}" data-cat="{p['categoria']}" data-motor="{p['motor'] or ''}" data-cap="{p['capacidad'] or ''}" data-texto="{escape(texto_busqueda(p))}">
 <a href="{u('/producto/' + p['slug'] + '/')}">
-<div class="tarjeta-img">{img(p['imagen'], p['nombre'], "(min-width: 1100px) 260px, (min-width: 700px) 30vw, 46vw", max_ancho=768, prioridad=prioridad)}</div>
+<div class="tarjeta-img">{img(p['imagen'], p['nombre'], "(min-width: 1100px) 260px, (min-width: 700px) 30vw, 46vw", max_ancho=768, prioridad=prioridad, foto=p['slug'])}</div>
 <p class="tarjeta-tipo">{escape(CATEGORIAS[p['categoria']]['corto'])}</p>
 <h3>{escape(p['nombre'])}</h3>
 {det}
@@ -494,7 +497,7 @@ def ficha(p: dict):
     cuerpo = f"""<div class="contenedor">
 {migas([("/", "Inicio"), ("/categoria-producto/" + cat["slug"] + "/", cat["corto"]), (None, p["nombre"])])}
 <div class="ficha">
-<div class="ficha-foto">{img(p['imagen'], p['nombre'], "(min-width: 900px) 560px, 100vw", prioridad=True)}</div>
+<div class="ficha-foto">{img(p['imagen'], p['nombre'], "(min-width: 900px) 560px, 100vw", prioridad=True, foto=p['slug'])}</div>
 <div class="ficha-info">
 <p class="antetitulo">{escape(cat['corto'])}</p>
 <h1>{escape(p['nombre'])}</h1>

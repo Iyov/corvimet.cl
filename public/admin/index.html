@@ -33,6 +33,14 @@
 <section id="editor" aria-labelledby="t-editor" hidden>
 <p><button type="button" id="volver" class="enlace">← Volver a la lista</button></p>
 <h1 id="t-editor">Editar</h1>
+<fieldset id="fotos" class="fotos-caja">
+<legend>Fotos</legend>
+<p class="nota">La principal se muestra en la ficha, la tienda y al compartir el enlace. Se ajustan solas al tamaño y se publican al subirlas.</p>
+<ul id="lista-fotos" class="fotos"></ul>
+<label>Agregar fotos (JPEG, PNG o WebP, de al menos 480 px de ancho)
+<input id="subir-fotos" type="file" accept="image/jpeg,image/png,image/webp" multiple></label>
+<p id="estado-fotos" class="nota" role="status" aria-live="polite"></p>
+</fieldset>
 <form id="formulario" novalidate>
 <fieldset>
 <legend>Precio</legend>
