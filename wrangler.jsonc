@@ -21,9 +21,11 @@
     "EMAIL_MODE": "simulado",
     "NOTIFY_EMAIL": "corvimet.trompos@gmail.com",
     "CONTACT_FROM": "no-responder@corvimet.cl",
-    // Cloudflare Access del mantenedor (equipo de Zero Trust). Falta ACCESS_AUD: hasta crear la aplicación
-    // de Access para /admin y /api/admin, el Worker rechaza toda la API del mantenedor.
-    "ACCESS_TEAM_DOMAIN": "plain-brook-8d73.cloudflareaccess.com"
+    // Cloudflare Access del mantenedor: aplicación "Mantenedor" (equipo plain-brook-8d73) sobre /admin y
+    // /api/admin de prueba.corvimet.workers.dev y de las previews. El AUD no es secreto (va en la redirección
+    // al login); el Worker valida el JWT con él y, sin él, rechaza toda la API del mantenedor.
+    "ACCESS_TEAM_DOMAIN": "plain-brook-8d73.cloudflareaccess.com",
+    "ACCESS_AUD": "36de85e493542496534cb2a8590c5e1e772cc3b94fdd5f53ed3e1f8284947df9"
   },
   // Catálogo, auditoría y configuración (etapa 4). Migraciones en migrations/:
   // npx wrangler d1 migrations apply corvimet --remote (y corvimet-preview para las previews).
@@ -45,7 +47,8 @@
       "EMAIL_MODE": "simulado",
       "NOTIFY_EMAIL": "corvimet.trompos@gmail.com",
       "CONTACT_FROM": "no-responder@corvimet.cl",
-      "ACCESS_TEAM_DOMAIN": "plain-brook-8d73.cloudflareaccess.com"
+      "ACCESS_TEAM_DOMAIN": "plain-brook-8d73.cloudflareaccess.com",
+      "ACCESS_AUD": "36de85e493542496534cb2a8590c5e1e772cc3b94fdd5f53ed3e1f8284947df9"
     },
     "d1_databases": [
       { "binding": "DB", "database_name": "corvimet-preview", "database_id": "d7f6bbea-c25f-4a00-b29b-2edaf0d619ee", "migrations_dir": "migrations" }
