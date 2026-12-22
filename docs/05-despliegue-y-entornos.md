@@ -85,15 +85,18 @@ npx wrangler preview secret put TURNSTILE_SECRET --name <rama>      # para una p
 - Local: archivo `.dev.vars` (en `.gitignore`).
 
 ### 3.5 Cloudflare Access (mantenedor y preview)
-1. Zero Trust (equipo `plain-brook-8d73`) → Access → Applications → **Self-hosted**.
+**Hecho el 2026-12-22:** aplicación "Mantenedor" con los cuatro destinos de abajo, política "Administradores del mantenedor" (Allow) para 2 correos, y sesión de 24 h. AUD en `wrangler.jsonc`.
+
+1. Panel → Zero Trust → Controles de Access → Aplicaciones → Crear → Autoalojada y privada. La opción "Workers" protege el worker **completo** (sin rutas); para limitarlo a `/admin`, usar "Agregar nombre de host público" → "Cambiar a entrada personalizada" y escribir `prueba.corvimet.workers.dev/admin`, `prueba.corvimet.workers.dev/api/admin`, `*-prueba.corvimet.workers.dev/admin` y `*-prueba.corvimet.workers.dev/api/admin`.
 2. Aplicación "Mantenedor":
    - **Rutas:** `/admin` y `/api/admin`, con sus subrutas. En prueba, en el hostname `prueba.corvimet.workers.dev`; al publicar, en `corvimet.cl`. Para las previews, los mismos caminos en `*-prueba.corvimet.workers.dev`.
    - **Política:** Allow para la lista de correos de los administradores.
    - **Método:** One-time PIN o Google.
-3. Copiar el **Application Audience (AUD) Tag** a `ACCESS_AUD`, en `vars` y `previews.vars` de `wrangler.jsonc`. `ACCESS_TEAM_DOMAIN` ya es `plain-brook-8d73.cloudflareaccess.com`.
+3. Copiar el **Application Audience (AUD) Tag** (también aparece como `kid=` en la redirección al login) a `ACCESS_AUD`, en `vars` y `previews.vars` de `wrangler.jsonc`. `ACCESS_TEAM_DOMAIN` ya es `plain-brook-8d73.cloudflareaccess.com`.
 4. El Worker valida el JWT en cada `/api/admin/*` (firma, `aud`, `iss`, vencimiento). **Sin `ACCESS_AUD` rechaza toda la API del mantenedor**: es lo que pasa hasta crear la aplicación.
 5. Local: `ADMIN_DEV_EMAIL=<correo>` en `.dev.vars` entra sin Access, solo en `localhost`. `verify.py` falla si esa variable aparece en `wrangler.jsonc`.
-6. El resto del sitio sigue sin Access (decisión del cliente). Si se necesita en las previews: en el worker, Access → "Solo previsualizaciones".
+6. Para agregar o quitar administradores: editar la política "Administradores del mantenedor" (no hay que tocar el código).
+7. El resto del sitio sigue sin Access (decisión del cliente). Si se necesita en las previews: en el worker, Access → "Solo previsualizaciones".
 
 ## 4. Flujo diario de trabajo
 1. `git switch -c etapa-2/fichas`
