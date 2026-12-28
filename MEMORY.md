@@ -2,11 +2,31 @@
 
 Registro de decisiones, estado y aprendizajes. Las entradas nuevas van arriba.
 
-## Estado actual (2026-12-21)
+## Estado actual (2026-12-28)
 - Etapa 4: base, fotos en R2 (PR #30) y crear o renombrar productos (PR #31) publicados el 2026-12-22. R2 activado por el usuario en el panel ese día. Aplicación de Access "Mantenedor" creada el 2026-12-22 (solo `/admin` y `/api/admin`, en prueba y previews); AUD en `wrangler.jsonc`.
 - Etapa 3: diseño nuevo **aprobado** por Patricio (WhatsApp, 2026-12-13) y publicado en la raíz de prueba; las páginas de WordPress ya no se publican. El cliente confirmó que entregará las fichas técnicas, fotos, IVA, uso de las unidades motrices y motores del trompo Eco y la placa (datos aún no recibidos). Accesos de NIC Chile y cPanelHost pedidos por correo al encargado el 2026-12-21 (autorizado por Patricio); a la espera de respuesta. Casillas @corvimet.cl en uso: cperalta@, contacto@ y fcortes@ (hay que mantenerlas al migrar el DNS).
 - Etapa 1 terminada (PR #5 a #10). Etapa 2 publicada en https://prueba.corvimet.workers.dev salvo lo que depende del cliente (PR #12 a #17): cotizar por WhatsApp, SEO on-page, WebP y formulario simulado. Informe N.º 3 y planilla de fichas técnicas listos para enviar; a la espera de las fichas, IVA, unidades motrices, accesos NIC Chile/cPanelHost y aprobación de Workers Paid.
 - `main` protegida con un ruleset (PR obligatorio y check `verify`); cada PR se aprueba en cuanto pasan los checks.
+
+## Pendientes por prioridad (2026-12-28)
+**Se puede avanzar ahora**
+1. Etapa 5 en el sandbox de Flow: carrito, checkout con RUT, pago, página de resultado y pedidos en el mantenedor.
+2. PR #36 de Dependabot (soupsieve 4.1.6).
+
+**Espera al cliente o al encargado de los accesos**
+1. Accesos de NIC Chile y cPanelHost (pedidos el 2026-12-21): bloquean el DNS, Search Console, el correo real y la publicación.
+2. Claves de Flow (las ingresa el titular), reglas de despacho y forma de emitir la boleta o factura: bloquean la venta real.
+3. Si los precios incluyen IVA.
+4. Workers Paid (USD 5/mes): bloquea el correo real del formulario y de los pedidos.
+5. Fichas técnicas y fotos, uso de las unidades motrices, y motores del trompo Eco y la placa.
+6. Correos de los administradores del mantenedor (se agregan a la política de Access).
+7. Garantía, fotos de obras, y enlaces de Facebook e Instagram.
+
+**Al publicar (en este orden)**
+1. Verificar Search Console por DNS y exportar sus 16 meses antes de cambiar los NS.
+2. DNS en Cloudflare con MX, SPF y DKIM replicados; correo real y widget real de Turnstile.
+3. Access para `/admin` y `/api/admin` en corvimet.cl; decidir el nombre del worker; compra real de bajo monto.
+4. Google (GA4, Ads, Business) y seguimiento SEO de 8 semanas.
 
 ## Plan de trabajo (desde 2026-11-28)
 Propuesta **aprobada** por Patricio y Giselle el 2026-11-28. Se avanza una tarea a la vez y se informa al cliente al cerrar cada una (informes en `entregables/`, DOCX + PDF de una página, simples).
