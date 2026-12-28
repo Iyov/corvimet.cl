@@ -28,6 +28,10 @@
   Cache-Control: no-store
   X-Robots-Tag: noindex, nofollow
 
+# La dirección del resultado lleva el token del pedido: que no salga del navegador
+/pedido/*
+  Cache-Control: no-store
+
 /.well-known/security.txt
   Content-Type: text/plain; charset=utf-8
 

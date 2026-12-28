@@ -6,6 +6,16 @@ import { json } from "./cabeceras";
 import { type Categoria, especificaciones, listarCategorias, listarProductos, obtenerProducto, type Producto } from "./catalogo";
 import type { Entorno } from "./entorno";
 import { borrarFoto, editarFoto, fotosDe, subirFoto, vistaFoto } from "./fotos";
+import {
+	cambiarEstado,
+	ESTADOS,
+	type EstadoPedido,
+	itemsDe,
+	listarPedidos,
+	pedidoPorNumero,
+	TRANSICIONES,
+	vistaPedido,
+} from "./pedidos";
 import { normalizar } from "./plantillas";
 import { chileAUtc, precioVigente, utcAChile } from "./precio";
 
@@ -15,6 +25,7 @@ const CAPACIDAD_MAXIMA = 100_000;
 const CONTROL = /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/;
 const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const RUTA_PRODUCTO = /^\/api\/admin\/productos\/([a-z0-9-]{1,80})$/;
+const RUTA_PEDIDO = /^\/api\/admin\/pedidos\/([A-Z0-9-]{1,30})$/;
 const RUTA_FOTOS = /^\/api\/admin\/productos\/([a-z0-9-]{1,80})\/fotos(?:\/(\d{1,9}))?$/;
 
 function vista(p: Producto) {
@@ -540,6 +551,36 @@ export async function manejarAdmin(request: Request, env: Entorno): Promise<Resp
 		}
 		if (id !== null && request.method === "DELETE") return borrarFoto(env, admin, producto, id);
 		return json({ ok: false, error: "metodo" }, 405, { Allow: id === null ? "GET, POST" : "PATCH, DELETE" });
+	}
+
+	if (url.pathname === "/api/admin/pedidos" && request.method === "GET") {
+		const estado = url.searchParams.get("estado");
+		if (estado && !ESTADOS.includes(estado as EstadoPedido)) return json({ ok: false, error: "datos" }, 400);
+		return json({ ok: true, pedidos: (await listarPedidos(env.DB, estado as EstadoPedido | null)).map(vistaPedido) });
+	}
+
+	const o = RUTA_PEDIDO.exec(url.pathname);
+	if (o) {
+		let p = await pedidoPorNumero(env.DB, o[1]);
+		if (!p) return json({ ok: false, error: "no_encontrado" }, 404);
+		if (request.method === "PATCH") {
+			const cuerpo = await leer();
+			if (cuerpo instanceof Response) return cuerpo;
+			const hacia = (cuerpo as { estado?: unknown } | null)?.estado as EstadoPedido;
+			if (!TRANSICIONES[p.status].includes(hacia)) {
+				return json({ ok: false, error: "datos", campos: { estado: "Ese cambio de estado no está permitido." } }, 400);
+			}
+			// Si Flow u otra persona cambió el pedido entre medio, no se pisa: se pide recargar.
+			if (!(await cambiarEstado(env.DB, p.commerce_order, [p.status], hacia, admin.email))) {
+				return json({ ok: false, error: "cambio" }, 409);
+			}
+			console.log(JSON.stringify({ evento: "pedido_editado", pedido: p.commerce_order, estado: hacia }));
+			p = (await pedidoPorNumero(env.DB, o[1])) ?? p;
+		} else if (request.method !== "GET") {
+			return json({ ok: false, error: "metodo" }, 405, { Allow: "GET, PATCH" });
+		}
+		const items = (await itemsDe(env.DB, p.id)).map((i) => ({ slug: i.slug, nombre: i.name, precio: i.unit_price_clp, cantidad: i.qty }));
+		return json({ ok: true, pedido: { ...vistaPedido(p), items } });
 	}
 
 	if (url.pathname === "/api/admin/historial" && request.method === "GET") {

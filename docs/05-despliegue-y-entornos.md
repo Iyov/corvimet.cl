@@ -81,7 +81,8 @@ npx wrangler preview secret put TURNSTILE_SECRET --name <rama>      # para una p
 - **Correo del formulario:** `EMAIL_MODE` (`vars` y `previews.vars` de `wrangler.jsonc`) es `"simulado"`: no envía nada y el sitio lo avisa. Para activarlo: `corvimet.cl` en Cloudflare DNS, dominio habilitado en Email Service, binding `"send_email": [{ "name": "EMAIL" }]`, `EMAIL_MODE: "real"` y plan Workers Paid (la confirmación al remitente va a direcciones no verificadas).
 - **Límite de envíos:** binding `CONTACT_LIMITER` (5 por minuto por IP); las previews usan otro `namespace_id`.
 - Las claves de **producción** de Flow las escribe el titular de la cuenta directamente en el prompt o en el panel. No se envían por correo ni por WhatsApp.
-- Preview y local usan las claves **sandbox** de Flow.
+- Preview, local y el sitio de prueba usan las claves **sandbox** de Flow (`FLOW_API_BASE` en `wrangler.jsonc`). Se obtienen en `https://sandbox.flow.cl/app/web/misDatos.php`. En las previews: `npx wrangler preview base-config secret put FLOW_API_KEY` (y `FLOW_SECRET_KEY`). Sin claves, el carrito funciona y ofrece WhatsApp en vez del pago.
+- Al publicar: `FLOW_API_BASE` pasa a `https://www.flow.cl/api` junto con las claves reales.
 - Local: archivo `.dev.vars` (en `.gitignore`).
 
 ### 3.5 Cloudflare Access (mantenedor y preview)

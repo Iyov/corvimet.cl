@@ -79,6 +79,9 @@ button, input, textarea { font: inherit; color: inherit; }
   display: inline-flex; align-items: center; gap: .35rem; min-height: 44px; min-width: 44px; justify-content: center;
   color: var(--lima); text-decoration: none; cursor: pointer; font-weight: 700;
 }
+.cab-carrito { position: relative; display: inline-flex; align-items: center; justify-content: center; min-height: 44px; min-width: 44px; color: var(--lima); }
+.cab-carrito .ico { width: 1.5em; height: 1.5em; }
+.cab-carrito span { position: absolute; top: 2px; right: 0; min-width: 20px; padding: 0 5px; border-radius: 999px; background: #fff; color: var(--negro); font-size: .75rem; font-weight: 800; line-height: 20px; text-align: center; }
 .menu-movil summary { list-style: none; padding: 0 .4rem; }
 .menu-movil summary::-webkit-details-marker { display: none; }
 .menu-movil nav {
@@ -196,6 +199,7 @@ p.por-confirmar { color: #8a6d00; background: #fff8d6; padding: .6rem .8rem; bor
 .paso button:hover { background: var(--fondo); }
 .paso input { width: 64px; min-height: 48px; border: 0; text-align: center; font-weight: 700; font-size: 1.1rem; -moz-appearance: textfield; }
 .paso input::-webkit-inner-spin-button, .paso input::-webkit-outer-spin-button { -webkit-appearance: none; }
+.agregado { grid-column: 1 / -1; margin: 0; padding: .75rem 1rem; border-radius: 8px; background: #e8f5ee; color: #14532d; font-weight: 600; }
 .nota { font-size: .85rem; color: var(--suave); margin-top: .75rem; }
 .ficha-detalle { display: grid; gap: 1.5rem; margin-top: 2rem; }
 .ficha-detalle h2 { font-size: 1.3rem; }
@@ -230,6 +234,33 @@ p.por-confirmar { color: #8a6d00; background: #fff8d6; padding: .6rem .8rem; bor
 .lista-simple li { padding: .15rem 0; }
 .texto h2 { margin-top: 1.5rem; }
 .texto ul { list-style: disc; padding-left: 1.25rem; margin-bottom: 1rem; }
+
+/* Carrito, pago y resultado (etapa 5) */
+.carrito { display: grid; gap: 2rem; }
+.lineas { border-top: 1px solid var(--borde); }
+.linea { display: grid; grid-template-columns: 1fr auto; gap: .35rem 1rem; align-items: center; padding: 1rem 0; border-bottom: 1px solid var(--borde); }
+.linea-nombre { font-weight: 700; grid-column: 1 / -1; }
+.linea-unidad { color: var(--suave); font-size: .9rem; grid-column: 1 / -1; }
+.linea-total { text-align: right; font-size: 1.1rem; }
+.linea .paso { justify-self: start; }
+.linea .paso button { min-height: 44px; }
+.linea .paso button:disabled { color: #a3a39b; cursor: default; }
+.linea .paso input { width: 52px; min-height: 44px; }
+.linea .limpiar { justify-self: start; min-height: 44px; }
+.total { display: flex; justify-content: space-between; align-items: baseline; font-size: 1.15rem; padding: 1rem 0 .25rem; margin: 0; }
+.total strong { font-size: 1.7rem; }
+.caja { background: var(--fondo); border-radius: var(--radio); padding: 1.25rem; }
+.caja h2, .carrito h2 { font-size: 1.3rem; }
+.campo-error { display: block; color: #8a1c13; font-size: .9rem; margin-top: .25rem; }
+.campo-error:empty { display: none; }
+.form [aria-invalid] { border-color: #b42318; }
+.prueba { background: #fff6c2; color: #4d4300; border-radius: 8px; padding: .75rem 1rem; }
+.btn:disabled { opacity: .6; cursor: progress; }
+#carrito-aviso { margin: 0 0 1rem; }
+.resultado-caja { border-left: 6px solid var(--lima); padding-left: 1.25rem; margin: 1rem 0 2rem; }
+.resultado-caja[data-estado="pagado"] { border-color: var(--wa); }
+.resultado-caja[data-estado="rechazado"], .resultado-caja[data-estado="anulado"] { border-color: #b42318; }
+.acciones-fila { display: flex; flex-wrap: wrap; gap: .6rem; }
 
 /* Pie */
 .pie { background: var(--negro); color: #d6d6cf; margin-top: 2rem; }
@@ -279,6 +310,7 @@ p.por-confirmar { color: #8a6d00; background: #fff8d6; padding: .6rem .8rem; bor
   .cantidad { grid-column: 1 / -1; justify-content: flex-start; }
   .ficha-detalle { grid-template-columns: 1.2fr 1fr; gap: 3rem; }
   .contacto-in { grid-template-columns: 1.3fr 1fr; gap: 3rem; }
+  .carrito { grid-template-columns: 1.2fr 1fr; gap: 3rem; align-items: start; }
   .pie-in { grid-template-columns: 1.4fr 1fr 1fr 1fr; }
   .filtros { display: grid; grid-template-columns: 1fr 1fr; gap: 0 2rem; }
   .buscador-tienda, .resultado { grid-column: 1 / -1; }

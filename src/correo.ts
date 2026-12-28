@@ -1,4 +1,4 @@
-// Envío de correo del formulario de contacto.
+// Envío de correo del formulario de contacto y de los pedidos.
 // EMAIL_MODE = "simulado": no envía nada; deja en el log solo que hubo un envío (sin datos personales).
 // EMAIL_MODE = "real": Cloudflare Email Service (binding send_email "EMAIL"), cuando corvimet.cl
 // esté en Cloudflare DNS y el dominio esté habilitado para enviar.
@@ -7,7 +7,7 @@
 import type { Entorno } from "./entorno";
 
 export interface Correo {
-	tipo: "aviso" | "confirmacion";
+	tipo: "aviso" | "confirmacion" | "pedido_aviso" | "pedido_comprador";
 	para: string;
 	responderA?: string;
 	asunto: string;

@@ -15,6 +15,8 @@ export default defineConfig(async () => {
 						TURNSTILE_SECRET: "1x0000000000000000000000000000000AA",
 						ACCESS_AUD: "aud-de-prueba",
 						ADMIN_DEV_EMAIL: "", // anula el de .dev.vars: las pruebas usan JWT reales
+						FLOW_API_KEY: "", // igual que arriba: cada prueba pone sus claves falsas
+						FLOW_SECRET_KEY: "",
 						TEST_MIGRATIONS: migraciones,
 					},
 				},

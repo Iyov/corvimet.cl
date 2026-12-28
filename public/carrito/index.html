@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="es-CL">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tu carrito | Corvimet</title>
+<meta name="description" content="Revisa tu carrito y paga en línea.">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#111111">
+<link rel="icon" href="/favicon.ico">
+<link rel="stylesheet" href="/assets/diseno/corvimet.3a9d4991a7.css">
+<script src="/assets/diseno/corvimet.88337eafe9.js" defer></script><script src="/assets/diseno/carrito.737b65db63.js" defer></script>
+</head>
+<body>
+<a class="saltar" href="#contenido">Saltar al contenido</a>
+<header class="cab">
+<div class="cab-in">
+<a class="logo" href="/" aria-label="Corvimet, inicio"><img src="/wp-content/uploads/2021/06/LOGO-CORVIMET-NUEVO-300x80.webp" srcset="/wp-content/uploads/2021/06/LOGO-CORVIMET-NUEVO-300x80.webp 300w, /wp-content/uploads/2021/06/LOGO-CORVIMET-NUEVO-600x160.webp 600w" sizes="180px" width="300" height="80" alt="Corvimet"></a>
+<nav class="nav-escritorio" aria-label="Principal"><a href="/tienda/">Tienda</a><a href="/categoria-producto/betoneras/">Betoneras</a><a href="/categoria-producto/hormigon/">Hormigón</a><a href="/categoria-producto/placas/">Placas</a><a href="/#nosotros">Nosotros</a><a href="/#contacto">Contacto</a></nav>
+<a class="cab-buscar" href="/tienda/#buscar" aria-label="Buscar productos"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" d="M10.5 18a7.5 7.5 0 1 0 0-15 7.5 7.5 0 0 0 0 15Zm5.3-2.2L21 21"/></svg></a>
+<a class="cab-carrito" href="/carrito/" aria-label="Carrito"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M7 18a2 2 0 1 0 0 4 2 2 0 0 0 0-4Zm10 0a2 2 0 1 0 0 4 2 2 0 0 0 0-4ZM1 2v2h2l3.6 7.6-1.4 2.4C4.5 15.4 5.5 17 7 17h12v-2H7.4l1.1-2h7.5c.7 0 1.4-.4 1.7-1l3.6-6.5A1 1 0 0 0 20.4 4H5.2l-.9-2H1Z"/></svg><span data-carrito-n hidden></span></a>
+<details class="menu-movil"><summary aria-label="Abrir menú"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" d="M4 7h16M4 12h16M4 17h16"/></svg><span>Menú</span></summary>
+<nav aria-label="Principal (móvil)"><a href="/tienda/">Tienda</a><a href="/categoria-producto/betoneras/">Betoneras</a><a href="/categoria-producto/hormigon/">Hormigón</a><a href="/categoria-producto/placas/">Placas</a><a href="/#nosotros">Nosotros</a><a href="/#contacto">Contacto</a><a class="menu-wa" href="https://wa.me/56941058461?text=Hola%2C%20quiero%20hacer%20una%20consulta." target="_blank" rel="noopener noreferrer"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2Zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.3-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5c-.2 0-.4.1-.7.3-.2.2-.9.9-.9 2.2s.9 2.5 1 2.7c.1.2 1.8 2.8 4.4 3.9 1.6.7 2.3.8 3.1.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.3-.2-.5-.3Z"/></svg> Escríbenos por WhatsApp</a></nav>
+</details>
+</div>
+</header>
+<main id="contenido">
+<div class="contenedor">
+<nav class="migas" aria-label="Migas de pan"><ol><li><a href="/">Inicio</a></li><li><a href="/tienda/">Tienda</a></li><li aria-current="page">Carrito</li></ol></nav>
+<h1 class="titulo-pagina">Tu carrito</h1>
+<noscript><p class="corvimet-estado">El carrito necesita JavaScript. También puedes comprar por WhatsApp al <a href="https://wa.me/56941058461">+56 9 4105 8461</a>.</p></noscript>
+<p id="carrito-aviso" class="corvimet-estado" role="status" aria-live="polite"></p>
+<p id="carrito-cargando" class="intro">Cargando tu carrito…</p>
+<div id="carrito-vacio" class="vacio" hidden><p>Tu carrito está vacío.</p>
+<p><a class="btn btn-negro" href="/tienda/">Ver productos <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="M5 12h14m-6-6 6 6-6 6"/></svg></a></p></div>
+<div id="carrito-lleno" class="carrito" hidden>
+<section aria-labelledby="t-lineas">
+<h2 id="t-lineas">Productos</h2>
+<ul class="lineas" id="lineas"></ul>
+<p class="total"><span>Total</span> <strong id="total"></strong></p>
+<p class="nota">El despacho no está incluido: lo coordinamos contigo después de la compra. <a href="/politica-de-entrega/">Ver política de entrega</a></p>
+<p><a class="btn btn-wa" id="carrito-wa" data-wa="https://wa.me/56941058461?text=" href="https://wa.me/56941058461?text=Hola%2C%20quiero%20cotizar%20un%20equipo." target="_blank" rel="noopener noreferrer"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2Zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.3-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5c-.2 0-.4.1-.7.3-.2.2-.9.9-.9 2.2s.9 2.5 1 2.7c.1.2 1.8 2.8 4.4 3.9 1.6.7 2.3.8 3.1.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.3-.2-.5-.3Z"/></svg> Cotizar este carrito</a></p>
+</section>
+<section class="caja" aria-labelledby="t-pago">
+<h2 id="t-pago">Tus datos y pago</h2>
+<p id="pago-cerrado" hidden>El pago en línea todavía no está disponible. Envíanos tu carrito por WhatsApp y te ayudamos a comprar.</p>
+<p id="pago-prueba" class="prueba" hidden><strong>Tienda de prueba:</strong> no se cobra ni se despacha nada.</p>
+<form class="form" id="compra" data-sitekey="1x00000000000000000000AA" novalidate>
+<p><label for="co-nombre">Nombre o razón social</label><input id="co-nombre" name="nombre" type="text" autocomplete="name" maxlength="100" aria-describedby="error-nombre" required><span class="campo-error" id="error-nombre"></span></p>
+<p><label for="co-rut">RUT</label><input id="co-rut" name="rut" type="text" autocomplete="off" maxlength="14" placeholder="12.345.678-5" aria-describedby="error-rut" required><span class="campo-error" id="error-rut"></span></p>
+<p><label for="co-email">Correo</label><input id="co-email" name="email" type="email" autocomplete="email" maxlength="254" aria-describedby="error-email" required><span class="campo-error" id="error-email"></span></p>
+<p><label for="co-telefono">Teléfono</label><input id="co-telefono" name="telefono" type="tel" autocomplete="tel" maxlength="30" aria-describedby="error-telefono" required><span class="campo-error" id="error-telefono"></span></p>
+<p><label for="co-direccion">Dirección de despacho</label><input id="co-direccion" name="direccion" type="text" autocomplete="street-address" maxlength="200" placeholder="Calle, número, comuna y región" aria-describedby="error-direccion" required><span class="campo-error" id="error-direccion"></span></p>
+<div class="turnstile" id="compra-turnstile"></div>
+<button class="btn btn-negro btn-grande" id="pagar" type="submit">Pagar con Flow</button>
+<div class="corvimet-estado" id="compra-estado" role="status" aria-live="polite"></div>
+<p class="nota">Pagas con tarjeta de débito o crédito en la página de Flow. Corvimet no ve ni guarda los datos de tu tarjeta. Usamos tus datos solo para el pedido, el despacho y el documento de venta.</p>
+</form>
+</section>
+</div>
+</div>
+</main>
+<footer class="pie">
+<div class="pie-in">
+<div><img class="pie-logo" src="/wp-content/uploads/2021/06/LOGO-CORVIMET-NUEVO-300x80.webp" width="300" height="80" alt="Corvimet" loading="lazy">
+<p>Fabricamos betoneras, hormigoneras y equipos para hormigón en Maipú, con despacho a todo Chile.</p></div>
+<div><h2>Contacto</h2><ul>
+<li><a href="https://wa.me/56941058461?text=Hola%2C%20quiero%20hacer%20una%20consulta." target="_blank" rel="noopener noreferrer">WhatsApp y teléfono +56 9 4105 8461</a></li>
+<li><a href="tel:+56937758648">Teléfono +56 9 3775 8648</a></li><li><a href="tel:+56985240116">Teléfono +56 9 8524 0116</a></li><li><a href="mailto:corvimet.trompos@gmail.com">corvimet.trompos@gmail.com</a></li></ul></div>
+<div><h2>Horario</h2><ul><li>Lunes a jueves: 8:30 a 17:00</li><li>Viernes: 8:30 a 15:00</li><li>Sábado y domingo: cerrado</li></ul>
+<p><a href="https://www.google.com/maps/search/?api=1&query=Camino%20Los%20Talaveras%2046%2C%20Maip%C3%BA%2C%20Chile" target="_blank" rel="noopener noreferrer">Camino Los Talaveras 46, Maipú, Región Metropolitana</a></p></div>
+<div><h2>Tienda</h2><ul>
+<li><a href="/tienda/">Todos los productos</a></li>
+<li><a href="/categoria-producto/betoneras/">Betoneras y hormigoneras</a></li><li><a href="/categoria-producto/hormigon/">Equipos y moldes para hormigón</a></li><li><a href="/categoria-producto/placas/">Placas compactadoras</a></li>
+<li><a href="/politica-de-entrega/">Política de entrega</a></li></ul></div>
+</div>
+<p class="pie-legal">© Corvimet. Precios en pesos chilenos.</p>
+</footer>
+<div class="barra-movil">
+<a class="btn btn-wa" href="https://wa.me/56941058461?text=Hola%2C%20quiero%20hacer%20una%20consulta." target="_blank" rel="noopener noreferrer"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2Zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.3-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5c-.2 0-.4.1-.7.3-.2.2-.9.9-.9 2.2s.9 2.5 1 2.7c.1.2 1.8 2.8 4.4 3.9 1.6.7 2.3.8 3.1.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.3-.2-.5-.3Z"/></svg> WhatsApp</a>
+<a class="btn btn-borde" href="tel:+56941058461"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1A17 17 0 0 1 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.3.2 2.5.6 3.6.1.3 0 .7-.2 1l-2.3 2.2Z"/></svg> Llamar</a>
+</div>
+</body>
+</html>
