@@ -6,8 +6,10 @@ import { json } from "./cabeceras";
 import { type Categoria, especificaciones, listarCategorias, listarProductos, obtenerProducto, type Producto } from "./catalogo";
 import type { Entorno } from "./entorno";
 import { borrarFoto, editarFoto, fotosDe, subirFoto, vistaFoto } from "./fotos";
+import { ErrorFlow } from "./flow";
 import {
 	cambiarEstado,
+	esConsultable,
 	ESTADOS,
 	type EstadoPedido,
 	itemsDe,
@@ -18,6 +20,7 @@ import {
 } from "./pedidos";
 import { normalizar } from "./plantillas";
 import { chileAUtc, precioVigente, utcAChile } from "./precio";
+import { sincronizarPago } from "./tienda";
 
 const TAMANO_MAXIMO = 32 * 1024;
 const PRECIO_MAXIMO = 100_000_000;
@@ -25,7 +28,7 @@ const CAPACIDAD_MAXIMA = 100_000;
 const CONTROL = /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/;
 const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const RUTA_PRODUCTO = /^\/api\/admin\/productos\/([a-z0-9-]{1,80})$/;
-const RUTA_PEDIDO = /^\/api\/admin\/pedidos\/([A-Z0-9-]{1,30})$/;
+const RUTA_PEDIDO = /^\/api\/admin\/pedidos\/([A-Z0-9-]{1,30})(\/consultar)?$/;
 const RUTA_FOTOS = /^\/api\/admin\/productos\/([a-z0-9-]{1,80})\/fotos(?:\/(\d{1,9}))?$/;
 
 function vista(p: Producto) {
@@ -563,7 +566,19 @@ export async function manejarAdmin(request: Request, env: Entorno): Promise<Resp
 	if (o) {
 		let p = await pedidoPorNumero(env.DB, o[1]);
 		if (!p) return json({ ok: false, error: "no_encontrado" }, 404);
-		if (request.method === "PATCH") {
+		let flow: number | "revision" | undefined;
+		if (o[2]) {
+			// Recupera un pago cuyo aviso se perdió: el resultado lo da Flow, no el administrador.
+			if (request.method !== "POST") return json({ ok: false, error: "metodo" }, 405, { Allow: "POST" });
+			if (!esConsultable(p)) return json({ ok: false, error: "cambio" }, 409);
+			try {
+				flow = await sincronizarPago(env, p, `flow (consulta de ${admin.email})`);
+			} catch (e) {
+				if (e instanceof ErrorFlow) return json({ ok: false, error: "flow" }, 502);
+				throw e;
+			}
+			p = (await pedidoPorNumero(env.DB, o[1])) ?? p;
+		} else if (request.method === "PATCH") {
 			const cuerpo = await leer();
 			if (cuerpo instanceof Response) return cuerpo;
 			const hacia = (cuerpo as { estado?: unknown } | null)?.estado as EstadoPedido;
@@ -580,7 +595,7 @@ export async function manejarAdmin(request: Request, env: Entorno): Promise<Resp
 			return json({ ok: false, error: "metodo" }, 405, { Allow: "GET, PATCH" });
 		}
 		const items = (await itemsDe(env.DB, p.id)).map((i) => ({ slug: i.slug, nombre: i.name, precio: i.unit_price_clp, cantidad: i.qty }));
-		return json({ ok: true, pedido: { ...vistaPedido(p), items } });
+		return json({ ok: true, pedido: { ...vistaPedido(p), items }, flow });
 	}
 
 	if (url.pathname === "/api/admin/historial" && request.method === "GET") {

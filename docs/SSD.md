@@ -102,7 +102,7 @@ Detalle en [01-documentacion-sitio.md](01-documentacion-sitio.md).
 | ID | Requisito |
 |---|---|
 | RT-01 | Carrito y checkout propios; el pago se procesa con la **cuenta Flow existente** de Corvimet |
-| RT-02 | El pago se confirma **solo** por la notificación servidor a servidor de Flow (`urlConfirmation`), verificada con `payment/getStatus`; nunca por la redirección del navegador |
+| RT-02 | El pago se confirma **solo** por la notificación servidor a servidor de Flow (`urlConfirmation`), verificada con `payment/getStatus`, o por la misma consulta iniciada desde el mantenedor si el aviso se perdió (2026-12-28); nunca por la redirección del navegador ni a mano |
 | RT-03 | Pedido idempotente: `commerceOrder` único; las notificaciones repetidas no duplican el pedido |
 | RT-04 | Precios y total recalculados en el servidor desde D1; el cliente nunca envía precios |
 | RT-05 | Correo de confirmación al comprador y aviso a Corvimet (correo, y WhatsApp como enlace) al confirmarse el pago |
@@ -332,6 +332,7 @@ CREATE TABLE settings (k TEXT PRIMARY KEY, v TEXT);   -- despacho, correo de avi
 | `/api/admin/historial` | GET | Bitácora de auditoría (últimos 200) | Access + JWT |
 | `/api/admin/productos/:slug/fotos` | GET, POST | Lista y subida de una foto (`multipart/form-data`: `alt`, `ancho`, `alto` y variantes `w480`, `w768`, `w1200`, `w1600`), hecho 2026-12-21 | Access + JWT + `Origin`, ≤ 2 MB por variante y 8 MB por subida, 12 fotos por producto, tipo por los bytes |
 | `/api/admin/productos/:slug/fotos/:id` | PATCH, DELETE | Texto alternativo, principal y orden; borrado (primero D1, luego R2) | Access + JWT + `Origin`, con auditoría |
+| `/api/admin/pedidos/:numero/consultar` | POST | Pregunta el resultado a Flow (`payment/getStatus`) y actualiza un pedido pendiente, rechazado o anulado. Hecho | Access + JWT + `Origin`, con auditoría |
 | `/media/productos/*` | GET | Fotos desde R2, inmutables por 1 año | Pública; solo claves con el formato exacto, `nosniff`, `CSP: sandbox` |
 | `/api/admin/pedidos`, `/api/admin/pedidos/:numero` | GET, PATCH | Pedidos (filtro `?estado=`) y cambio de estado con auditoría; nadie puede marcar como pagado un pedido que Flow no confirmó. Hecho | Access + JWT + `Origin` |
 | `/api/admin/settings` | GET, PATCH | Despacho y avisos | Access |
@@ -356,7 +357,7 @@ Comprador            Worker                         D1            Flow
 - **Firma Flow:** HMAC-SHA256 de los parámetros ordenados alfabéticamente (`nombre` + `valor` concatenados) con `secretKey`, enviada como `s`. Resultado en hexadecimal. Comprobado con la documentación oficial (developers.flow.cl) el 2026-12-28.
 - **Idempotencia:** `commerce_order` único; el cambio a `pagado` es una sola transacción condicionada al estado anterior; una confirmación repetida o simultánea responde 200 sin efectos ni correos duplicados.
 - **Monto:** si `getStatus` informa un monto distinto de `total_clp`, el pedido queda en revisión y no se marca como pagado (también si cambian la moneda o el número de pedido).
-- **Aviso perdido:** Flow espera un 200 en menos de 15 s y no documenta reintentos. Si el aviso se pierde, el pedido queda en `pendiente_pago`: hay que compararlo con el panel de Flow.
+- **Aviso perdido:** Flow espera un 200 en menos de 15 s y no documenta reintentos. Si el aviso se pierde, el pedido queda en `pendiente_pago`: el botón "Consultar en Flow" del mantenedor hace la misma verificación y lo actualiza.
 
 ### 9.2 Oferta programada
 1. El administrador define en `/admin` el precio de oferta, la fecha de inicio y la de término, y ve la vista previa.
@@ -419,7 +420,7 @@ Requisitos RM-01 a RM-08 (§4.5). Procedimiento, runbook de 10 pasos y CSP de Go
 |---|---|---|
 | Estática | `tools/verify.py` | Sin scripts en línea, sin terceros no permitidos, referencias locales y límites de `_headers` |
 | Navegador | `tools/check-browser.mjs` (Chrome Canary, escritorio y `MOBILE=1`) | 0 violaciones de CSP, 0 errores JS, 0 respuestas 4xx inesperadas, capturas |
-| Worker | Vitest + `@cloudflare/vitest-plugin` (antes `vitest-pool-workers`, renombrado) | 105 pruebas al 2026-12-28: tienda (21: firma, RUT, precio del servidor, idempotencia, monto distinto, retorno y pedidos), fotos en R2 (7), plantillas idénticas al estático (5) y crear o renombrar con 301 (8). Hechas: formulario de contacto (24); precio vigente con bordes de fecha y horario de verano de Chile (11); JWT de Access (8); API del mantenedor con validación y auditoría que no se puede alterar (12); datos vivos en las páginas, incluida la caída de D1 (9). |
+| Worker | Vitest + `@cloudflare/vitest-plugin` (antes `vitest-pool-workers`, renombrado) | 107 pruebas al 2026-12-28: tienda (23: firma, RUT, precio del servidor, idempotencia, monto distinto, retorno y pedidos), fotos en R2 (7), plantillas idénticas al estático (5) y crear o renombrar con 301 (8). Hechas: formulario de contacto (24); precio vigente con bordes de fecha y horario de verano de Chile (11); JWT de Access (8); API del mantenedor con validación y auditoría que no se puede alterar (12); datos vivos en las páginas, incluida la caída de D1 (9). |
 | Integración | Flow sandbox | Compra completa: pagada, rechazada y confirmación duplicada |
 | Externa | securityheaders.com, Mozilla Observatory, Lighthouse | A+ en cabeceras; Core Web Vitals en verde |
 | SEO | Search Console | Sin aumento de 404 ni caída de impresiones respecto de la línea base |

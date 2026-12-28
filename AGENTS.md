@@ -14,7 +14,7 @@ Nuevo sitio y tienda online de corvimet.cl en Cloudflare: páginas estáticas en
 
 ## Reglas de la tienda y el mantenedor (etapas 4 y 5)
 - **Precio:** una sola función de precio vigente (oferta en ventana `America/Santiago`) usada por las páginas, el carrito y el checkout. El servidor **siempre** recalcula; nunca aceptar precios del cliente.
-- **Pagos:** se marcan como pagados solo tras `urlConfirmation` + `payment/getStatus` firmados y con monto igual; idempotencia por `commerce_order`. Nunca confiar en la redirección de retorno.
+- **Pagos:** se marcan como pagados solo en `sincronizarPago()` (`src/tienda.ts`), tras un `payment/getStatus` firmado y con monto igual, iniciado por `urlConfirmation` o por el botón "Consultar en Flow" del mantenedor; idempotencia por `commerce_order`. Nunca confiar en la redirección de retorno.
 - **Secretos:** `FLOW_API_KEY`, `FLOW_SECRET_KEY`, `TURNSTILE_SECRET` solo vía `wrangler secret`. Nunca en código, `wrangler.jsonc`, logs ni tests. Local en `.dev.vars` (gitignored).
 - **Admin:** toda ruta `/api/admin/*` valida el JWT de Cloudflare Access (`aud` e `iss`) y `Origin`; cada escritura deja un registro en `audit_log`.
 - **Cabeceras:** `_headers` no se aplica a las respuestas generadas por el Worker; usar el middleware común de cabeceras.
