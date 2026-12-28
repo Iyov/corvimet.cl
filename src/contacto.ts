@@ -4,38 +4,14 @@
 import { json } from "./cabeceras";
 import { enUnaLinea, enviarCorreo, ErrorCorreo } from "./correo";
 import type { Entorno } from "./entorno";
+import { leerConLimite } from "./solicitud";
 import { validarTurnstile } from "./turnstile";
 
 const TAMANO_MAXIMO = 16 * 1024;
 const TIPOS_ACEPTADOS = ["application/x-www-form-urlencoded", "multipart/form-data"];
-const CORREO = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const TELEFONO = /^\+?[\d\s().-]{6,30}$/;
-const CONTROL = /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/;
-
-/** Lee el cuerpo por partes y se detiene apenas supera el máximo (no depende de Content-Length). */
-async function leerConLimite(request: Request, maximo: number): Promise<Uint8Array | null> {
-	if (!request.body) return new Uint8Array();
-	const lector = request.body.getReader();
-	const partes: Uint8Array[] = [];
-	let total = 0;
-	for (;;) {
-		const { done, value } = await lector.read();
-		if (done) break;
-		total += value.byteLength;
-		if (total > maximo) {
-			await lector.cancel();
-			return null;
-		}
-		partes.push(value);
-	}
-	const cuerpo = new Uint8Array(total);
-	let pos = 0;
-	for (const p of partes) {
-		cuerpo.set(p, pos);
-		pos += p.byteLength;
-	}
-	return cuerpo;
-}
+export const CORREO = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+export const TELEFONO = /^\+?[\d\s().-]{6,30}$/;
+export const CONTROL = /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/;
 
 export interface DatosContacto {
 	nombre: string;

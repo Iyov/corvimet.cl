@@ -15,6 +15,7 @@
 </header>
 <nav class="pestanas" aria-label="Secciones">
 <button type="button" data-pestana="productos" aria-pressed="true">Productos</button>
+<button type="button" data-pestana="pedidos" aria-pressed="false">Pedidos</button>
 <button type="button" data-pestana="historial" aria-pressed="false">Historial</button>
 <a href="/" target="_blank" rel="noopener">Ver el sitio</a>
 </nav>
@@ -93,10 +94,19 @@
 </form>
 </section>
 
+<section id="pedidos" aria-labelledby="t-pedidos" hidden>
+<h1 id="t-pedidos">Pedidos</h1>
+<label class="buscar">Mostrar <select id="filtro-pedidos">
+<option value="">Todos</option><option value="pagado">Pagados, por despachar</option><option value="despachado">Despachados</option><option value="entregado">Entregados</option><option value="pendiente_pago">Pago pendiente</option><option value="rechazado">Pago rechazado</option><option value="anulado">Anulados</option>
+</select></label>
+<p class="nota">Un pedido se marca como pagado solo cuando Flow confirma el pago.</p>
+<ul id="lista-pedidos" class="pedidos"></ul>
+</section>
+
 <section id="historial" aria-labelledby="t-historial" hidden>
 <h1 id="t-historial">Historial de cambios</h1>
 <div class="tabla-envoltura"><table class="lista">
-<thead><tr><th scope="col">Cuándo</th><th scope="col">Quién</th><th scope="col">Producto</th><th scope="col">Qué</th><th scope="col">Antes</th><th scope="col">Después</th></tr></thead>
+<thead><tr><th scope="col">Cuándo</th><th scope="col">Quién</th><th scope="col">Producto o pedido</th><th scope="col">Qué</th><th scope="col">Antes</th><th scope="col">Después</th></tr></thead>
 <tbody id="lista-historial"></tbody>
 </table></div>
 </section>

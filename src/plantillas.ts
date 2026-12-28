@@ -248,6 +248,7 @@ export function fichaHtml(d: DatosProducto, specs: Especificacion[], todos: Dato
 		precio_num: String(v.precio),
 		precio_html: htmlPrecio(v),
 		etiquetas_html: etiquetas(p, v),
+		agotado: String(p.sold_out),
 		imagen,
 		foto_html: htmlImg(vs, alt, SIZES_FICHA, 1600, true),
 		tabla_html: filas.map(([k, val]) => `<tr><th scope="row">${escapar(k)}</th><td>${escapar(val)}</td></tr>`).join(""),

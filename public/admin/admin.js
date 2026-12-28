@@ -14,6 +14,7 @@
     capacity_l: "Capacidad", motor: "Motor", sku: "Código", featured: "Destacado",
     price_clp: "Precio", sale_price_clp: "Precio de oferta", sale_from: "Oferta desde", sale_to: "Oferta hasta",
     visible: "Visible", sold_out: "Agotado", short_desc: "Descripción", specs: "Ficha técnica",
+    status: "Estado del pedido", review: "Revisión del pago",
     foto_subida: "Foto subida", foto_borrada: "Foto borrada", foto_principal: "Foto principal", foto_alt: "Texto de foto", foto_orden: "Orden de fotos"
   };
 
@@ -63,7 +64,7 @@
 
   // ---------- pestañas
   function mostrar(seccion) {
-    ["productos", "editor", "historial"].forEach(function (s) { $(s).hidden = s !== seccion; });
+    ["productos", "editor", "pedidos", "historial"].forEach(function (s) { $(s).hidden = s !== seccion; });
     document.querySelectorAll("[data-pestana]").forEach(function (b) {
       b.setAttribute("aria-pressed", String(b.dataset.pestana === seccion || (seccion === "editor" && b.dataset.pestana === "productos")));
     });
@@ -74,6 +75,7 @@
     b.addEventListener("click", function () {
       aviso("");
       if (b.dataset.pestana === "historial") cargarHistorial();
+      else if (b.dataset.pestana === "pedidos") cargarPedidos();
       else cargarProductos();
       mostrar(b.dataset.pestana);
     });
@@ -473,6 +475,84 @@
     });
   });
 
+  // ---------- pedidos
+  var ESTADOS = { pendiente_pago: "Pago pendiente", pagado: "Pagado", rechazado: "Pago rechazado", anulado: "Anulado", despachado: "Despachado", entregado: "Entregado" };
+  // Botón para pasar de un estado a otro; los que faltan aquí usan el nombre del estado
+  var ACCIONES = { "pagado>despachado": "Marcar despachado", "despachado>entregado": "Marcar entregado", "despachado>pagado": "Volver a pagado", "entregado>despachado": "Volver a despachado" };
+
+  function moverPedido(p, estado) {
+    aviso("Guardando…");
+    api("/api/admin/pedidos/" + encodeURIComponent(p.numero), {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ estado: estado })
+    }).then(function (d) {
+      if (d.ok) aviso("Pedido " + p.numero + ": " + ESTADOS[d.pedido.estado].toLowerCase() + "." + (p.estado === "pagado" && estado === "anulado" ? " La devolución del dinero se hace en Flow." : ""), "ok");
+      else if (d.error === "cambio" || d.error === "datos") aviso("El pedido cambió mientras lo mirabas. Revisa su estado e inténtalo de nuevo.", "error");
+      else return aviso(errorGeneral(d), "error");
+      return cargarPedidos();
+    }).catch(function () { aviso("Sin conexión: no se guardó. Inténtalo de nuevo.", "error"); });
+  }
+
+  function dato(nombre, valor, href) {
+    return [el("dt", { texto: nombre }), el("dd", {}, [href ? el("a", { href: href, texto: valor }) : valor])];
+  }
+
+  function detallePedido(p) {
+    var lista = el("ul", {}, p.items.map(function (i) {
+      return el("li", { texto: i.cantidad + " x " + i.nombre + ": " + clp(i.precio * i.cantidad) });
+    }));
+    var datos = el("dl", {}, [].concat(
+      dato("RUT", p.rut), dato("Correo", p.email, "mailto:" + p.email), dato("Teléfono", p.telefono, "tel:" + p.telefono.replace(/[^+\d]/g, "")),
+      dato("Dirección", p.direccion), dato("Despacho", "A coordinar (no incluido)"),
+      dato("Orden de Flow", p.orden_flow ? String(p.orden_flow) : "—")));
+    var acciones = el("div", { clase: "foto-acciones" }, p.siguientes.map(function (s) {
+      var anular = s === "anulado";
+      var b = el("button", { type: "button", clase: anular ? "peligro" : "", texto: anular ? "Anular pedido" : ACCIONES[p.estado + ">" + s] || ESTADOS[s] });
+      b.addEventListener("click", function () {
+        if (anular && !b.classList.contains("confirmar")) {
+          b.classList.add("confirmar");
+          b.textContent = "¿Anular? Confirmar";
+          return;
+        }
+        moverPedido(p, s);
+      });
+      return b;
+    }));
+    return el("div", { clase: "pedido-detalle" }, [lista, datos, acciones]);
+  }
+
+  function cargarPedidos() {
+    var estado = $("filtro-pedidos").value;
+    return api("/api/admin/pedidos" + (estado ? "?estado=" + estado : "")).then(function (d) {
+      if (!d.ok) return aviso(errorGeneral(d), "error");
+      var lista = $("lista-pedidos");
+      vaciar(lista);
+      d.pedidos.forEach(function (p) {
+        var caja = el("details", {}, [el("summary", {}, [
+          el("strong", { texto: p.numero }),
+          el("span", { clase: "chip" + (p.estado === "pagado" ? " pagado" : p.estado === "rechazado" ? " oferta" : ""), texto: ESTADOS[p.estado] }),
+          p.revision ? el("span", { clase: "chip oferta", texto: "Revisar pago" }) : null,
+          el("span", { clase: "pedido-total", texto: clp(p.total) }),
+          el("span", { clase: "nota", texto: p.nombre + " · " + fecha(new Date(p.creado)) })
+        ])]);
+        if (p.revision) caja.appendChild(el("p", { clase: "aviso error", texto: p.revision + ". Compáralo en el panel de Flow antes de despachar." }));
+        caja.addEventListener("toggle", function () {
+          if (!caja.open || caja.dataset.cargado) return;
+          caja.dataset.cargado = "1";
+          api("/api/admin/pedidos/" + encodeURIComponent(p.numero)).then(function (r) {
+            if (r.ok) caja.appendChild(detallePedido(r.pedido));
+            else aviso(errorGeneral(r), "error");
+          }).catch(function () { caja.dataset.cargado = ""; aviso("Sin conexión. Inténtalo de nuevo.", "error"); });
+        });
+        lista.appendChild(el("li", {}, [caja]));
+      });
+      if (!d.pedidos.length) lista.appendChild(el("li", { clase: "nota", texto: "No hay pedidos aquí." }));
+    }).catch(function () { aviso("Sin conexión. Revisa tu internet e inténtalo de nuevo.", "error"); });
+  }
+
+  $("filtro-pedidos").addEventListener("change", cargarPedidos);
+
   // ---------- historial
   function cargarHistorial() {
     api("/api/admin/historial?limite=200").then(function (d) {
@@ -483,6 +563,7 @@
         if (v === null || v === undefined) return "—";
         if (campo === "price_clp" || campo === "sale_price_clp") return clp(Number(v));
         if (campo === "visible" || campo === "sold_out" || campo === "featured") return v === "1" ? "Sí" : "No";
+        if (campo === "status") return ESTADOS[v] || v;
         if (campo === "capacity_l") return v + " litros";
         if (campo === "sale_from" || campo === "sale_to") return fecha(new Date(v));
         return v;

@@ -18,6 +18,43 @@
     });
   }
 
+  /* Carrito (etapa 5): se guarda en este navegador, sin cookies. Solo qué productos y cuántos; el precio
+     guardado es el último que se vio, para avisar si cambió. Lo usan carrito.js y pedido.js. */
+  var CLAVE = "corvimet-carrito";
+  function leerCarrito() {
+    try {
+      var v = JSON.parse(localStorage.getItem(CLAVE) || "[]");
+      return Array.isArray(v) ? v.filter(function (x) {
+        return x && /^[a-z0-9-]{1,80}$/.test(x.slug) && Number.isInteger(x.cantidad) && x.cantidad > 0 && x.cantidad <= 99;
+      }).slice(0, 30) : [];
+    } catch (e) { return []; }
+  }
+  function pintarContador() {
+    var n = leerCarrito().reduce(function (s, x) { return s + x.cantidad; }, 0);
+    document.querySelectorAll("[data-carrito-n]").forEach(function (e) {
+      e.textContent = String(n);
+      e.hidden = !n;
+      e.parentNode.setAttribute("aria-label", n ? "Carrito, " + n + (n === 1 ? " producto" : " productos") : "Carrito");
+    });
+  }
+  function guardarCarrito(lista) {
+    try { localStorage.setItem(CLAVE, JSON.stringify(lista)); } catch (e) { return false; }
+    pintarContador();
+    return true;
+  }
+  /* Vacía el carrito una sola vez por pedido: recargar el resultado no borra una compra nueva */
+  function pagado(numero) {
+    try {
+      if (localStorage.getItem(CLAVE + "-pagado") === numero) return;
+      localStorage.setItem(CLAVE + "-pagado", numero);
+    } catch (e) { return; }
+    guardarCarrito([]);
+  }
+  window.corvimetCarrito = { leer: leerCarrito, guardar: guardarCarrito, pagado: pagado };
+  pintarContador();
+  window.addEventListener("storage", pintarContador);
+  window.addEventListener("pageshow", pintarContador);
+
   /* Tienda: buscador y filtros (categoría, motor, capacidad) sobre las tarjetas ya publicadas */
   var lista = document.getElementById("productos");
   if (lista) {
@@ -104,5 +141,25 @@
     cantidad.addEventListener("input", actualizar);
     cantidad.addEventListener("change", function () { cantidad.value = String(valor()); actualizar(); });
     actualizar();
+
+    /* Agregar al carrito; un producto agotado no muestra el botón (el servidor también lo rechaza) */
+    var agregar = document.querySelector("[data-agregar]");
+    if (agregar && agregar.dataset.agotado !== "1") {
+      agregar.hidden = false;
+      agregar.addEventListener("click", function () {
+        var slug = agregar.dataset.agregar;
+        var lista = leerCarrito();
+        var ya = lista.filter(function (x) { return x.slug === slug; })[0];
+        var pedidas = (ya ? ya.cantidad : 0) + valor();
+        if (ya) ya.cantidad = Math.min(99, pedidas);
+        else lista.push({ slug: slug, cantidad: Math.min(99, pedidas) });
+        var aviso = document.getElementById("agregado");
+        var listo = guardarCarrito(lista);
+        aviso.hidden = false;
+        document.getElementById("agregado-texto").textContent = !listo
+          ? "Tu navegador no permite guardar el carrito. Cotiza por WhatsApp."
+          : pedidas > 99 ? "El máximo en línea es 99 unidades. Para más, cotiza por WhatsApp." : "Agregado al carrito.";
+      });
+    }
   }
 })();

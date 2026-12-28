@@ -26,7 +26,7 @@ Todo corre en **Cloudflare** y el código vive en GitHub (`Iyov/corvimet.cl`).
 | **2. Fichas y cotización** | Descripción y ficha técnica de los 18 productos, imágenes optimizadas, "Cotizar por WhatsApp", formulario de contacto, SEO on-page | Pendiente |
 | **3. Diseño nuevo** | Rediseño pensado primero para el celular con la identidad actual (amarillo y negro), sección de confianza | Pendiente |
 | **4. Mantenedor** | Panel privado: precios, ofertas programadas, CRUD de productos, pedidos, auditoría | Pendiente |
-| **5. Tienda con Flow** | Carrito, checkout con RUT, pago Flow, notificaciones, despacho configurable | Pendiente |
+| **5. Tienda con Flow** | Carrito, checkout con RUT, pago Flow, notificaciones, despacho configurable | En curso: hecha contra el sandbox (2026-12-28); faltan las claves de Flow y las reglas de despacho |
 | **Publicación** | Google (Search Console, GA4, Ads, Business), traslado del dominio y del correo, seguimiento SEO de 8 semanas | Pendiente |
 
 Detalle funcional y criterios de aceptación de cada etapa en [04-producto-y-mejoras.md](04-producto-y-mejoras.md).
@@ -116,7 +116,7 @@ Detalle en [01-documentacion-sitio.md](01-documentacion-sitio.md).
 |---|---|
 | RS-01 | CSP estricta: `script-src 'self'` (más `https://challenges.cloudflare.com` para Turnstile y los hosts de Google de RM-06), **sin** `'unsafe-inline'` ni `'unsafe-eval'` en scripts |
 | RS-02 | Ningún `<script>`, `<style>` ni handler `on*` en línea en HTML servido |
-| RS-03 | Sin subrecursos de terceros, salvo Turnstile (script e iframe, solo en la portada y solo cuando el formulario se acerca a la pantalla), las etiquetas de Google (RM-06) y la redirección a Flow |
+| RS-03 | Sin subrecursos de terceros, salvo Turnstile (script e iframe, solo en la portada y en `/carrito/`, y solo cuando el formulario se acerca a la pantalla), las etiquetas de Google (RM-06) y la redirección a Flow |
 | RS-04 | HSTS de 2 años con `includeSubDomains` y `preload` |
 | RS-05 | COOP `same-origin`, CORP `same-origin`, `Origin-Agent-Cluster`, `frame-ancestors 'none'` |
 | RS-06 | Permissions-Policy restrictiva |
@@ -271,7 +271,7 @@ Si se superan los límites, el plan Workers Paid parte en unos USD 5 al mes.
 
 ## 7. Modelo de datos (D1)
 
-**Implementado (2026-12-21):** `migrations/0001_catalogo.sql`, con todo lo de abajo salvo `orders` y `order_items`, que llegan con la etapa 5. Diferencias con el borrador:
+**Implementado (2026-12-21):** `migrations/0001_catalogo.sql`, con todo lo de abajo y `migrations/0004_pedidos.sql` (2026-12-28) con `orders` y `order_items`. En los pedidos, `review` guarda el motivo de revisión, la dirección va en un solo campo y los nombres y precios se copian al comprar. Diferencias con el borrador:
 - `products` agrega `kind`, `capacity_l`, `motor`, `sku`, `image_base` (foto actual, hasta pasar a R2) y `featured`.
 - `sale_from` y `sale_to` se guardan como instantes UTC y el mantenedor los edita en hora de Chile.
 - `audit_log` tiene disparadores que impiden `UPDATE` y `DELETE` (RA-05).
@@ -317,11 +317,12 @@ CREATE TABLE settings (k TEXT PRIMARY KEY, v TEXT);   -- despacho, correo de avi
 | Ruta | Método | Descripción | Protección |
 |---|---|---|---|
 | `/`, `/tienda/`, `/categoria-producto/*`, `/producto/*` | GET | HTML estático más datos vivos (HTMLRewriter) | Pública, en caché |
-| `/carrito/` | GET | Página del carrito (JS externo, `localStorage`) | Pública |
-| `/api/cart/quote` | POST | `{items:[{slug,qty}]}` → precios vigentes, despacho y total | Pública, rate limit |
-| `/api/checkout` | POST | Datos del comprador más el carrito → crea el pedido y `payment/create` → `{redirect}` | Pública, rate limit, Turnstile |
-| `/api/flow/confirm` | POST | `token` desde Flow → `payment/getStatus` → actualiza el pedido | Solo Flow (se valida consultando a Flow) |
-| `/pedido/resultado` | GET o POST | Retorno del comprador desde Flow; muestra el estado consultado en el servidor | Pública |
+| `/carrito/` | GET | Carrito y pago en una página (`localStorage`, `config/diseno/carrito.js`), sin indexar (hecho, 2026-12-28) | Pública |
+| `/api/carrito` | POST | `{items:[{slug,cantidad}]}` → precios vigentes, no disponibles, despacho, total y modo de pago (`no`, `prueba` o `real`). Hecho | `Origin`, JSON ≤ 16 KB, 60/min por IP |
+| `/api/compra` | POST | Comprador (5 campos), carrito y `total_visto` → crea el pedido y `payment/create` → `{destino}`. Si el total cambió, 409 con el carrito nuevo, sin crear nada. Hecho | `Origin`, 5/min por IP, Turnstile |
+| `/api/flow/confirmacion` | POST | `token` desde Flow → `payment/getStatus` → actualiza el pedido y avisa por correo. Hecho | Solo tokens de pedidos existentes; el resultado se consulta a Flow con firma |
+| `/pedido/resultado/` | GET, POST | Retorno del comprador: el POST de Flow pasa a GET con 303. No cambia el pedido. Hecho | Pública, `no-store`, sin indexar |
+| `/api/pedido?token=` | GET | Número, estado, productos y total del pedido, sin datos personales. Hecho | Token de Flow (al azar), 60/min por IP |
 | `/api/contact` | POST | Formulario de contacto (`application/x-www-form-urlencoded` o `multipart/form-data`, máx. 16 KB) → aviso a `NOTIFY_EMAIL` y confirmación al remitente | `Origin` del mismo sitio, rate limit (5/min por IP), campo trampa, Turnstile |
 | `/sitemap.xml` | GET | Páginas estáticas más los productos visibles de D1 (hecho, 2026-12-21) | Pública |
 | `/producto/:slug_antiguo/` | GET | 301 a la dirección vigente (tabla `redirects`; las cadenas se acortan al cambiar de nuevo) | Pública |
@@ -332,7 +333,7 @@ CREATE TABLE settings (k TEXT PRIMARY KEY, v TEXT);   -- despacho, correo de avi
 | `/api/admin/productos/:slug/fotos` | GET, POST | Lista y subida de una foto (`multipart/form-data`: `alt`, `ancho`, `alto` y variantes `w480`, `w768`, `w1200`, `w1600`), hecho 2026-12-21 | Access + JWT + `Origin`, ≤ 2 MB por variante y 8 MB por subida, 12 fotos por producto, tipo por los bytes |
 | `/api/admin/productos/:slug/fotos/:id` | PATCH, DELETE | Texto alternativo, principal y orden; borrado (primero D1, luego R2) | Access + JWT + `Origin`, con auditoría |
 | `/media/productos/*` | GET | Fotos desde R2, inmutables por 1 año | Pública; solo claves con el formato exacto, `nosniff`, `CSP: sandbox` |
-| `/api/admin/orders`, `/api/admin/orders/:id` | GET, PATCH | Pedidos y cambio de estado | Access |
+| `/api/admin/pedidos`, `/api/admin/pedidos/:numero` | GET, PATCH | Pedidos (filtro `?estado=`) y cambio de estado con auditoría; nadie puede marcar como pagado un pedido que Flow no confirmó. Hecho | Access + JWT + `Origin` |
 | `/api/admin/settings` | GET, PATCH | Despacho y avisos | Access |
 
 ## 9. Flujos principales
@@ -352,9 +353,10 @@ Comprador            Worker                         D1            Flow
    │                      │ correo al comprador y aviso a Corvimet           │
    │ ◄── urlReturn: /pedido/resultado (estado leído desde D1) ──────────────│
 ```
-- **Firma Flow:** HMAC-SHA256 de los parámetros ordenados alfabéticamente (`nombre` + `valor` concatenados) con `secretKey`, enviada como `s`. Verificar contra la documentación oficial de la API v2 de Flow al implementar.
-- **Idempotencia:** `commerce_order` único; si llega una confirmación de un pedido ya `pagado`, se responde 200 sin efectos.
-- **Monto:** si `getStatus` informa un monto distinto de `total_clp`, el pedido queda en revisión y no se marca como pagado.
+- **Firma Flow:** HMAC-SHA256 de los parámetros ordenados alfabéticamente (`nombre` + `valor` concatenados) con `secretKey`, enviada como `s`. Resultado en hexadecimal. Comprobado con la documentación oficial (developers.flow.cl) el 2026-12-28.
+- **Idempotencia:** `commerce_order` único; el cambio a `pagado` es una sola transacción condicionada al estado anterior; una confirmación repetida o simultánea responde 200 sin efectos ni correos duplicados.
+- **Monto:** si `getStatus` informa un monto distinto de `total_clp`, el pedido queda en revisión y no se marca como pagado (también si cambian la moneda o el número de pedido).
+- **Aviso perdido:** Flow espera un 200 en menos de 15 s y no documenta reintentos. Si el aviso se pierde, el pedido queda en `pendiente_pago`: hay que compararlo con el panel de Flow.
 
 ### 9.2 Oferta programada
 1. El administrador define en `/admin` el precio de oferta, la fecha de inicio y la de término, y ve la vista previa.
@@ -383,7 +385,7 @@ Comprador            Worker                         D1            Flow
 | Origin-Agent-Cluster | `?1` | Aislamiento por origen |
 
 **Cambios previstos:**
-- **Etapa 5:** `form-action 'self' https://www.flow.cl` (Chrome aplica `form-action` a las redirecciones posteriores a un POST; en preview, `https://sandbox.flow.cl`).
+- **Etapa 5 (hecho, 2026-12-28):** sin cambios en la CSP. El carrito envía con `fetch` y pasa a Flow con `location.assign`, así que `form-action 'self'` no interviene. Turnstile se usa también en `/carrito/`.
 - **Etapa 2 (hecho, 2026-12-06):** `https://challenges.cloudflare.com` en `script-src` y `frame-src` para Turnstile en el formulario de contacto. Son los dos únicos valores que exige la [documentación de Turnstile](https://developers.cloudflare.com/turnstile/reference/content-security-policy/); el script se inyecta desde `/assets/corvimet-contacto.js` solo cuando el formulario se acerca a la pantalla.
 - **Etapa 3 (hecho, 2026-12-20):** al dejar de publicar el código de WordPress se quitaron `style-src-attr 'unsafe-inline'`, `font-src`, `media-src`, `manifest-src`, `worker-src` y Google Maps en `frame-src` (el diseño nuevo usa un enlace "Cómo llegar"), y se agregó Trusted Types (D6). Si en la publicación se agregan las etiquetas de Google, hay que comprobar que funcionen con Trusted Types o crearles una política propia.
 - **Publicación:** se agregan los hosts oficiales de Google para GA4 y Ads ([03 §2.2](03-google-correo-migracion.md)).
@@ -417,7 +419,7 @@ Requisitos RM-01 a RM-08 (§4.5). Procedimiento, runbook de 10 pasos y CSP de Go
 |---|---|---|
 | Estática | `tools/verify.py` | Sin scripts en línea, sin terceros no permitidos, referencias locales y límites de `_headers` |
 | Navegador | `tools/check-browser.mjs` (Chrome Canary, escritorio y `MOBILE=1`) | 0 violaciones de CSP, 0 errores JS, 0 respuestas 4xx inesperadas, capturas |
-| Worker | Vitest + `@cloudflare/vitest-plugin` (antes `vitest-pool-workers`, renombrado) | 84 pruebas al 2026-12-21: fotos en R2 (7), plantillas idénticas al estático (5) y crear o renombrar con 301 (8). Hechas: formulario de contacto (24); precio vigente con bordes de fecha y horario de verano de Chile (11); JWT de Access (8); API del mantenedor con validación y auditoría que no se puede alterar (12); datos vivos en las páginas, incluida la caída de D1 (9). Pendientes (etapa 5): firma Flow, idempotencia y RUT |
+| Worker | Vitest + `@cloudflare/vitest-plugin` (antes `vitest-pool-workers`, renombrado) | 105 pruebas al 2026-12-28: tienda (21: firma, RUT, precio del servidor, idempotencia, monto distinto, retorno y pedidos), fotos en R2 (7), plantillas idénticas al estático (5) y crear o renombrar con 301 (8). Hechas: formulario de contacto (24); precio vigente con bordes de fecha y horario de verano de Chile (11); JWT de Access (8); API del mantenedor con validación y auditoría que no se puede alterar (12); datos vivos en las páginas, incluida la caída de D1 (9). |
 | Integración | Flow sandbox | Compra completa: pagada, rechazada y confirmación duplicada |
 | Externa | securityheaders.com, Mozilla Observatory, Lighthouse | A+ en cabeceras; Core Web Vitals en verde |
 | SEO | Search Console | Sin aumento de 404 ni caída de impresiones respecto de la línea base |

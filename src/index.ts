@@ -6,6 +6,7 @@ import { json } from "./cabeceras";
 import { manejarContacto } from "./contacto";
 import type { Entorno } from "./entorno";
 import { servirMedia } from "./fotos";
+import { manejarRetorno, manejarTienda } from "./tienda";
 import { conDatosVivos, esPaginaConDatos } from "./vivo";
 
 export default {
@@ -17,6 +18,11 @@ export default {
 		if (pathname.startsWith("/api/admin/")) {
 			return manejarAdmin(request, env);
 		}
+		if (pathname === "/pedido/resultado" || pathname === "/pedido/resultado/") {
+			return manejarRetorno(request, env);
+		}
+		const tienda = await manejarTienda(request, env, pathname);
+		if (tienda) return tienda;
 		if (pathname.startsWith("/media/")) {
 			return servirMedia(request, env);
 		}

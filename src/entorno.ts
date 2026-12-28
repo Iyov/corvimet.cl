@@ -7,6 +7,14 @@ export interface Entorno {
 	/** R2: fotos subidas desde el mantenedor, servidas en /media/*. */
 	MEDIA: R2Bucket;
 	CONTACT_LIMITER?: RateLimit;
+	/** Tienda: consultas del carrito y del pedido, y creación de pedidos. */
+	CARRITO_LIMITER?: RateLimit;
+	COMPRA_LIMITER?: RateLimit;
+	/** Flow: https://sandbox.flow.cl/api (pruebas) o https://www.flow.cl/api (cobros reales). */
+	FLOW_API_BASE?: string;
+	/** Secretos (wrangler secret put). Sin ellos, el carrito funciona pero no se puede pagar en línea. */
+	FLOW_API_KEY?: string;
+	FLOW_SECRET_KEY?: string;
 	/** Binding send_email de Email Service; se agrega al pasar a EMAIL_MODE "real". */
 	EMAIL?: SendEmail;
 	EMAIL_MODE: string;

@@ -66,3 +66,16 @@ textarea { width: 100%; resize: vertical; }
 .foto > button { font: inherit; font-size: .9rem; padding: .35rem .6rem; border: 1px solid #b9b9b0; border-radius: 6px; background: #fff; cursor: pointer; justify-self: start; }
 .prefijo { display: flex; align-items: center; gap: .2rem; font-weight: 400; color: var(--suave); }
 .prefijo input { flex: 1; }
+.pedidos { list-style: none; margin: 1rem 0 0; padding: 0; display: grid; gap: .6rem; }
+.pedidos details { background: #fff; border: 1px solid var(--borde); border-radius: 10px; }
+.pedidos summary { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem .6rem; padding: .8rem 1rem; cursor: pointer; }
+.pedidos summary .nota { flex-basis: 100%; }
+.pedidos .chip { margin: 0; }
+.pedido-total { margin-left: auto; font-weight: 800; }
+.chip.pagado { background: #e8f5ec; color: #14532d; }
+.pedido-detalle { padding: 0 1rem 1rem; display: grid; gap: .75rem; }
+.pedido-detalle ul { margin: 0; padding-left: 1.2rem; }
+.pedido-detalle dl { display: grid; grid-template-columns: auto 1fr; gap: .25rem 1rem; margin: 0; }
+.pedido-detalle dt { color: var(--suave); }
+.pedido-detalle dd { margin: 0; overflow-wrap: anywhere; }
+.pedidos .aviso { margin: 0 1rem .75rem; }

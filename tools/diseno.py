@@ -21,7 +21,9 @@ CONFIG = os.path.join(REPO, "config")
 PREFIJO = ""  # "/nuevo" para una vista previa
 VISTA_PREVIA = False  # banda de aviso, noindex y textos [Por confirmar…]
 # Páginas de WordPress que el diseño nuevo no reemplaza (301 en config/_redirects)
-SIN_REEMPLAZO = ("carrito", os.path.join("tienda", "page"))
+SIN_REEMPLAZO = (os.path.join("tienda", "page"),)
+# Páginas de la tienda (etapa 5): se publican sin indexar y fuera del sitemap
+SIN_INDEXAR = ("carrito", os.path.join("pedido", "resultado"))
 DOMINIO = "https://corvimet.cl"
 
 with open(os.path.join(CONFIG, "catalogo.json"), encoding="utf-8") as _f:
@@ -73,6 +75,7 @@ ICONOS = {
     "whatsapp": '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2Zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.3-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5c-.2 0-.4.1-.7.3-.2.2-.9.9-.9 2.2s.9 2.5 1 2.7c.1.2 1.8 2.8 4.4 3.9 1.6.7 2.3.8 3.1.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.3-.2-.5-.3Z"/></svg>',
     "telefono": '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1A17 17 0 0 1 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.3.2 2.5.6 3.6.1.3 0 .7-.2 1l-2.3 2.2Z"/></svg>',
     "buscar": '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" d="M10.5 18a7.5 7.5 0 1 0 0-15 7.5 7.5 0 0 0 0 15Zm5.3-2.2L21 21"/></svg>',
+    "carrito": '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M7 18a2 2 0 1 0 0 4 2 2 0 0 0 0-4Zm10 0a2 2 0 1 0 0 4 2 2 0 0 0 0-4ZM1 2v2h2l3.6 7.6-1.4 2.4C4.5 15.4 5.5 17 7 17h12v-2H7.4l1.1-2h7.5c.7 0 1.4-.4 1.7-1l3.6-6.5A1 1 0 0 0 20.4 4H5.2l-.9-2H1Z"/></svg>',
     "menu": '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" d="M4 7h16M4 12h16M4 17h16"/></svg>',
     "taller": '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M2 21V9l6 3V9l6 3V4h3l1 6h4v11H2Zm4-4h2v-2H6v2Zm5 0h2v-2h-2v2Zm5 0h2v-2h-2v2Z"/></svg>',
     "reloj": '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm1 10.4 3.6 2.1-1 1.7L11 13.5V6h2v6.4Z"/></svg>',
@@ -146,6 +149,7 @@ def cabecera(actual: str) -> str:
 <a class="logo" href="{u('/')}" aria-label="Corvimet, inicio"><img src="{LOGO}-300x80.webp" srcset="{LOGO}-300x80.webp 300w, {LOGO}-600x160.webp 600w" sizes="180px" width="300" height="80" alt="Corvimet"></a>
 <nav class="nav-escritorio" aria-label="Principal">{enlaces()}</nav>
 <a class="cab-buscar" href="{u('/tienda/')}#buscar" aria-label="Buscar productos">{icono("buscar")}</a>
+<a class="cab-carrito" href="{u('/carrito/')}" aria-label="Carrito">{icono("carrito")}<span data-carrito-n hidden></span></a>
 <details class="menu-movil"><summary aria-label="Abrir menú">{icono("menu")}<span>Menú</span></summary>
 <nav aria-label="Principal (móvil)">{enlaces()}<a class="menu-wa" href="{wa("Hola, quiero hacer una consulta.")}" target="_blank" rel="noopener noreferrer">{icono("whatsapp")} Escríbenos por WhatsApp</a></nav>
 </details>
@@ -496,10 +500,12 @@ def ficha(p: dict, plantilla_worker: bool = False):
         cat = {"slug": "{{cat_slug}}", "corto": "{{cat_corto}}", "nombre": "{{cat_nombre}}"}
         precio_txt, precio_num = "{{precio}}", "{{precio_num}}"
         precio_vis, etiquetas = "{{precio_html}}", "{{etiquetas_html}}"
+        agotado = "{{agotado}}"
     else:
         cat = CATEGORIAS[p["categoria"]]
         precio_txt, precio_num = precio(p["precio"]), p["precio"]
         precio_vis, etiquetas = precio_txt, ""
+        agotado = "0"
     url_final = f"{DOMINIO}/producto/{p['slug']}/"
     plantilla = CONTENIDO["cotizar"]["mensaje"].format(
         producto=p["nombre"], precio=precio_txt, cantidad="{cantidad}", url=url_final)
@@ -536,10 +542,12 @@ def ficha(p: dict, plantilla_worker: bool = False):
 <div class="comprar">
 <div class="cantidad"><label for="cantidad">Cantidad</label>
 <div class="paso"><button type="button" data-paso="-1" aria-label="Quitar uno" hidden>−</button><input id="cantidad" type="number" inputmode="numeric" min="1" max="999" value="1"><button type="button" data-paso="1" aria-label="Agregar uno" hidden>+</button></div></div>
+<button class="btn btn-negro btn-grande agregar" type="button" data-agregar="{p['slug']}" data-agotado="{agotado}" hidden>{icono("carrito")} Agregar al carrito</button>
+<p class="agregado" id="agregado" role="status" hidden><span id="agregado-texto"></span> <a href="{u('/carrito/')}">Ver el carrito</a></p>
 {enlace_cotizar("btn btn-wa btn-grande", "Cotizar por WhatsApp")}
 <a class="btn btn-borde btn-grande" href="tel:{TELEFONOS[0][0]}">{icono("telefono")} Llamar</a>
 </div>
-<p class="nota">{"La compra con tarjeta en línea (Flow) llega en una etapa siguiente." if VISTA_PREVIA else "Te confirmamos disponibilidad, despacho y forma de pago por WhatsApp o teléfono."}</p>
+<p class="nota">Si cotizas por WhatsApp o teléfono, te confirmamos disponibilidad, despacho y forma de pago.</p>
 </div>
 </div>
 
@@ -616,6 +624,70 @@ def politica():
            ld=(ld_migas([("/", "Inicio"), ("/politica-de-entrega/", pag["titulo"])]),))
 
 
+def carrito():
+    """/carrito/: carrito y pago en una sola página (5 campos). Los datos los pone /api/carrito (src/tienda.ts)."""
+    def campo(nombre, etiqueta, atributos):
+        return (f'<p><label for="co-{nombre}">{etiqueta}</label><input id="co-{nombre}" name="{nombre}" {atributos} '
+                f'aria-describedby="error-{nombre}" required><span class="campo-error" id="error-{nombre}"></span></p>')
+    cuerpo = f"""<div class="contenedor">
+{migas([("/", "Inicio"), ("/tienda/", "Tienda"), (None, "Carrito")])}
+<h1 class="titulo-pagina">Tu carrito</h1>
+<noscript><p class="corvimet-estado">El carrito necesita JavaScript. También puedes comprar por WhatsApp al <a href="https://wa.me/{WHATSAPP}">{WA_VISIBLE}</a>.</p></noscript>
+<p id="carrito-aviso" class="corvimet-estado" role="status" aria-live="polite"></p>
+<p id="carrito-cargando" class="intro">Cargando tu carrito…</p>
+<div id="carrito-vacio" class="vacio" hidden><p>Tu carrito está vacío.</p>
+<p><a class="btn btn-negro" href="{u('/tienda/')}">Ver productos {icono("flecha")}</a></p></div>
+<div id="carrito-lleno" class="carrito" hidden>
+<section aria-labelledby="t-lineas">
+<h2 id="t-lineas">Productos</h2>
+<ul class="lineas" id="lineas"></ul>
+<p class="total"><span>Total</span> <strong id="total"></strong></p>
+<p class="nota">El despacho no está incluido: lo coordinamos contigo después de la compra. <a href="{u('/politica-de-entrega/')}">Ver política de entrega</a></p>
+<p><a class="btn btn-wa" id="carrito-wa" data-wa="https://wa.me/{WHATSAPP}?text=" href="{wa("Hola, quiero cotizar un equipo.")}" target="_blank" rel="noopener noreferrer">{icono("whatsapp")} Cotizar este carrito</a></p>
+</section>
+<section class="caja" aria-labelledby="t-pago">
+<h2 id="t-pago">Tus datos y pago</h2>
+<p id="pago-cerrado" hidden>El pago en línea todavía no está disponible. Envíanos tu carrito por WhatsApp y te ayudamos a comprar.</p>
+<p id="pago-prueba" class="prueba" hidden><strong>Tienda de prueba:</strong> no se cobra ni se despacha nada.</p>
+<form class="form" id="compra" data-sitekey="{CONTENIDO["contacto"]["sitekey"]}" novalidate>
+{campo("nombre", "Nombre o razón social", 'type="text" autocomplete="name" maxlength="100"')}
+{campo("rut", "RUT", 'type="text" autocomplete="off" maxlength="14" placeholder="12.345.678-5"')}
+{campo("email", "Correo", 'type="email" autocomplete="email" maxlength="254"')}
+{campo("telefono", "Teléfono", 'type="tel" autocomplete="tel" maxlength="30"')}
+{campo("direccion", "Dirección de despacho", 'type="text" autocomplete="street-address" maxlength="200" placeholder="Calle, número, comuna y región"')}
+<div class="turnstile" id="compra-turnstile"></div>
+<button class="btn btn-negro btn-grande" id="pagar" type="submit">Pagar con Flow</button>
+<div class="corvimet-estado" id="compra-estado" role="status" aria-live="polite"></div>
+<p class="nota">Pagas con tarjeta de débito o crédito en la página de Flow. Corvimet no ve ni guarda los datos de tu tarjeta. Usamos tus datos solo para el pedido, el despacho y el documento de venta.</p>
+</form>
+</section>
+</div>
+</div>"""
+    pagina("/carrito/", "Tu carrito | Corvimet", "Revisa tu carrito y paga en línea.", cuerpo, (RECURSOS["carrito.js"],),
+           archivo=os.path.join(SIN_INDEXAR[0], "index.html"))
+
+
+def resultado():
+    """/pedido/resultado/: a dónde vuelve el comprador desde Flow."""
+    cuerpo = f"""<div class="contenedor angosto">
+<div id="resultado" class="resultado-caja" role="status" aria-live="polite">
+<h1 class="titulo-pagina" id="resultado-titulo">Consultando tu pedido…</h1>
+<p class="intro" id="resultado-texto"></p>
+</div>
+<p id="resultado-prueba" class="prueba" hidden><strong>Tienda de prueba:</strong> no se cobró ni se despachará nada.</p>
+<div id="resultado-detalle" class="caja" hidden>
+<h2>Pedido <span id="resultado-numero"></span></h2>
+<ul class="lista-simple" id="resultado-items"></ul>
+<p class="total"><span>Total</span> <strong id="resultado-total"></strong></p>
+</div>
+<noscript><p>Para ver el estado de tu pedido necesitas JavaScript. También puedes escribirnos por WhatsApp.</p></noscript>
+<p class="acciones-fila"><a class="btn btn-negro" id="resultado-reintentar" href="{u('/carrito/')}" hidden>Volver al carrito</a>
+<a class="btn btn-wa" id="resultado-wa" data-wa="https://wa.me/{WHATSAPP}?text=" href="{wa("Hola, consulto por mi pedido.")}" target="_blank" rel="noopener noreferrer">{icono("whatsapp")} Consultar por WhatsApp</a></p>
+</div>"""
+    pagina("/pedido/resultado/", "Tu pedido | Corvimet", "Estado de tu pedido.", cuerpo, (RECURSOS["pedido.js"],),
+           archivo=os.path.join(SIN_INDEXAR[1], "index.html"))
+
+
 RECURSOS = {}  # "corvimet.css" -> "/assets/diseno/corvimet.<huella>.css"
 
 
@@ -625,7 +697,7 @@ def publicar_recursos():
     if os.path.isdir(destino):
         shutil.rmtree(destino)
     os.makedirs(destino)
-    for fn in ("corvimet.css", "corvimet.js"):
+    for fn in ("corvimet.css", "corvimet.js", "carrito.js", "pedido.js"):
         with open(os.path.join(CONFIG, "diseno", fn), "rb") as f:
             datos = f.read()
         base, ext = os.path.splitext(fn)
@@ -666,6 +738,8 @@ def generar():
     for p in PRODUCTOS:
         ficha(p)
     politica()
+    carrito()
+    resultado()
     if not VISTA_PREVIA:
         plantillas_worker()
         no_encontrada()
@@ -697,6 +771,7 @@ def retirar_wordpress():
         if os.path.isdir(ruta):
             shutil.rmtree(ruta)
     vistas = {os.path.join(OUT, u(r).strip("/").replace("/", os.sep), "index.html") for r in URLS}
+    vistas |= {os.path.join(OUT, r, "index.html") for r in SIN_INDEXAR}
     for dp, _, files in os.walk(OUT):
         if "index.html" in files and os.path.join(dp, "index.html") not in vistas:
             raise SystemExit(f"diseno.py: página de WordPress sin reemplazo: {os.path.relpath(dp, OUT)}")

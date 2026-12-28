@@ -10,8 +10,8 @@ Registro de decisiones, estado y aprendizajes. Las entradas nuevas van arriba.
 
 ## Pendientes por prioridad (2026-12-28)
 **Se puede avanzar ahora**
-1. Etapa 5 en el sandbox de Flow: carrito, checkout con RUT, pago, página de resultado y pedidos en el mantenedor.
-2. PR #36 de Dependabot (soupsieve 4.1.6).
+1. Etapa 5: cargar las claves del **sandbox** de Flow (las ingresa el usuario) y hacer una compra pagada, una rechazada y una confirmación repetida contra Flow. El código ya está.
+2. Etapa 5: decidir cómo recuperar un pago si se pierde el aviso de Flow (no documenta reintentos): botón "Consultar en Flow" en el mantenedor o tarea programada; ambos relajan RT-02, que hoy solo admite `urlConfirmation`.
 
 **Espera al cliente o al encargado de los accesos**
 1. Accesos de NIC Chile y cPanelHost (pedidos el 2026-12-21): bloquean el DNS, Search Console, el correo real y la publicación.
@@ -63,7 +63,9 @@ Propuesta **aprobada** por Patricio y Giselle el 2026-11-28. Se avanza una tarea
   - [x] Fotos en R2 (2026-12-21, PR #30, unido el 2026-12-22): migración 0003 (aplicada en preview y producción), `src/fotos.ts` (subida, alt, principal, orden, borrado y `/media/*`), variantes 480/768/1200/1600 hechas en el navegador, foto principal en tarjetas, ficha, `og:image` y JSON-LD. 71 pruebas. Buckets `corvimet-media` y `corvimet-media-preview` creados el 2026-12-22, tras activar R2 en el panel
   - [x] Crear productos y cambiar nombre, dirección, categoría y demás datos (2026-12-21, PR #31): fichas desde `public/_plantillas/` (generadas por `diseno.py`) llenadas por `src/plantillas.ts`; tarjetas y conteos rearmados; `sitemap.xml` desde D1; 301 de slugs antiguos con cadenas acortadas. Producto nuevo nace oculto. 84 pruebas
   - [ ] Siguiente: configuración de despacho (espera las reglas del cliente); pedidos llegan con la etapa 5
-- [ ] Etapa 5: tienda con Flow
+- [ ] **En curso:** Etapa 5: tienda con Flow
+  - [x] Carrito, pago, resultado y pedidos (2026-12-28): migración 0004, `src/{flow,rut,pedidos,tienda,solicitud}.ts`, `/carrito/` (5 campos y pago en una página), `/pedido/resultado/` y pestaña Pedidos del mantenedor. 105 pruebas; compra completa en Canary contra un Flow simulado en local
+  - [ ] Claves sandbox y compra contra Flow; reglas de despacho (hoy "a coordinar", sin cobro); boleta o factura; correo real
 - [ ] Publicación: Google, DNS/NIC Chile, correo, seguimiento SEO 8 semanas
   - [x] Línea base SEO externa (2026-12-21, [docs/06-linea-base-seo.md](docs/06-linea-base-seo.md)): las 54 URL del sitemap de WordPress terminan en una página del sitio nuevo (se agregaron 301 de `/finalizar-compra/` y `/wp-sitemap-*`); corvimet.cl casi no aparece en buscadores; la marca se ve por Sodimac y Easy. **Falta:** verificar Search Console por DNS antes de cambiar los NS y exportar sus 16 meses
 
@@ -94,6 +96,9 @@ Propuesta **aprobada** por Patricio y Giselle el 2026-11-28. Se avanza una tarea
 ## Decisiones
 | Fecha | Decisión | Motivo |
 |---|---|---|
+| 2026-12-28 | Sin claves de Flow, el carrito funciona y ofrece WhatsApp en vez del pago; con `FLOW_API_BASE` distinta de `www.flow.cl` el sitio avisa "Tienda de prueba" | Publicar la tienda en el sitio de prueba sin esperar las claves y sin que nadie crea que compró |
+| 2026-12-28 | El navegador manda `total_visto` solo para detectar cambios (409 con el carrito nuevo); el cobro sale siempre de D1 | RT-04 y RT-09 a la vez: nunca se cobra un total distinto del que vio el comprador |
+| 2026-12-28 | El mantenedor no puede marcar como pagado un pedido que Flow no confirmó | Evitar despachos de pedidos sin pagar |
 | 2026-12-21 | Con D1 disponible, **todas** las fichas se arman desde una plantilla que genera `diseno.py` (no solo las nuevas), y los listados rearman sus tarjetas; el estático queda como respaldo. Una prueba exige igualdad exacta con el estático para la carga inicial | Un solo camino para productos nuevos, renombrados y existentes; el diseño sigue viviendo en `diseno.py` sin duplicarse en TypeScript |
 | 2026-12-21 | Un producto nuevo nace oculto; cambiar la dirección guarda una 301 y reescribe las que apuntaban a la antigua (sin cadenas ni ciclos); si se crea un producto en una dirección que redirigía, la redirección se borra | Subir fotos y revisar antes de publicar; no perder SEO al renombrar |
 | 2026-12-21 | Las variantes de las fotos (480, 768, 1200 y 1600 px, WebP 0,82 o JPEG 0,85) se generan en el navegador del administrador con `createImageBitmap` + canvas; el servidor solo valida bytes, tamaño y ancho. Recodificar borra el EXIF | Workers no tiene un redimensionador gratis (Images es de pago) y así no se publica la ubicación GPS de las fotos tomadas con el celular |
@@ -131,6 +136,7 @@ Propuesta **aprobada** por Patricio y Giselle el 2026-11-28. Se avanza una tarea
 | 2026-11-18 | Sin COEP ni Trusted Types | Rompen el iframe de Maps y jQuery/Elementor (ver SSD §4.2) |
 
 ## Aprendizajes
+- Flow espera respuesta 200 de `urlConfirmation` en menos de 15 s y no documenta reintentos ni el método de `urlReturn` (se aceptan GET y POST).
 - En Access, el destino "Workers" protege el worker completo, sin rutas: para proteger solo `/admin` en workers.dev se usa un nombre de host público con "entrada personalizada" (`host/ruta`), que acepta comodines como `*-prueba.corvimet.workers.dev`.
 - Al unir un PR con `--delete-branch`, GitHub **cierra** (no redirige) los PR apilados sobre esa rama: antes de unir, cambiar su base a `main` con `gh pr edit --base main`.
 - El check de Workers Builds no se puede relanzar por la API de GitHub (solo lo hace la app de Cloudflare): se relanza con un push a la rama.
