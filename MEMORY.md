@@ -9,11 +9,13 @@ Registro de decisiones, estado y aprendizajes. Las entradas nuevas van arriba.
 - `main` protegida con un ruleset (PR obligatorio y check `verify`); cada PR se aprueba en cuanto pasan los checks.
 
 ## Pendientes por prioridad (2026-12-28)
+**Meta acordada con Patricio (2026-12-27): publicar en corvimet.cl la primera semana de enero de 2027.**
+
 **Se puede avanzar ahora**
 1. Etapa 5: cargar las claves del **sandbox** de Flow (las ingresa el usuario) y hacer una compra pagada, una rechazada y una confirmación repetida contra Flow. El código ya está.
 
 **Espera al cliente o al encargado de los accesos**
-1. Accesos de NIC Chile y cPanelHost (pedidos el 2026-12-21): bloquean el DNS, Search Console, el correo real y la publicación.
+1. Accesos de NIC Chile y cPanelHost (pedidos el 2026-12-21, recordatorio enviado el 2026-12-28 con las preguntas de vencimientos, casillas y administrador de la cuenta de Flow; para cPanelHost basta con la configuración actual del correo): bloquean el DNS, Search Console, el correo real y la publicación.
 2. Claves de Flow (las ingresa el titular), reglas de despacho y forma de emitir la boleta o factura: bloquean la venta real.
 3. Si los precios incluyen IVA.
 4. Workers Paid (USD 5/mes): bloquea el correo real del formulario y de los pedidos.
