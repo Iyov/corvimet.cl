@@ -19,7 +19,7 @@ Nuevo sitio y tienda online de corvimet.cl en Cloudflare: páginas estáticas en
 - **Admin:** toda ruta `/api/admin/*` valida el JWT de Cloudflare Access (`aud` e `iss`) y `Origin`; cada escritura deja un registro en `audit_log`.
 - **Cabeceras:** `_headers` no se aplica a las respuestas generadas por el Worker; usar el middleware común de cabeceras.
 - **D1:** cambios de esquema solo con migraciones nuevas en `migrations/` (nunca editar una ya aplicada). Aplicar en preview antes que en producción.
-- **SEO:** no cambiar URL públicas sin una redirección 301 (tabla `redirects` o `_redirects`).
+- **SEO:** no cambiar URL públicas sin una redirección 301. Las de `/producto/*` van en la tabla `redirects` de D1 (el Worker atiende esas rutas y no lee `_redirects`); el resto, en `_redirects`.
 - **Pruebas:** Vitest con `@cloudflare/vitest-plugin` (nuevo nombre de `vitest-pool-workers`); obligatorias para el formulario de contacto, precio vigente, firma Flow, idempotencia, RUT y JWT.
 
 ## Reglas

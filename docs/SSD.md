@@ -413,7 +413,7 @@ Límites de `_headers`: 100 reglas y 2.000 caracteres por línea (`verify.py` lo
 SSL "Full (strict)", TLS mínimo 1.2, TLS 1.3, Always Use HTTPS, DNSSEC, WAF Managed Rules, Bot Fight Mode y 2FA obligatorio en la cuenta.
 
 ## 11. Migración, SEO y Google
-Requisitos RM-01 a RM-08 (§4.5). Procedimiento, runbook de 10 pasos y CSP de Google en [03-google-correo-migracion.md](03-google-correo-migracion.md).
+Requisitos RM-01 a RM-08 (§4.5). Paso a paso del cambio de dominio en [07-cambio-de-dominio.md](07-cambio-de-dominio.md); Google, su CSP y opciones de correo en [03-google-correo-migracion.md](03-google-correo-migracion.md).
 
 ## 12. Verificación y pruebas
 | Nivel | Herramienta | Qué valida |
