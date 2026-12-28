@@ -494,6 +494,21 @@
     }).catch(function () { aviso("Sin conexión: no se guardó. Inténtalo de nuevo.", "error"); });
   }
 
+  /* Si el aviso de Flow se perdió, pregunta el resultado y actualiza el pedido. */
+  var RESPUESTA_FLOW = { 1: "Flow todavía no registra el pago.", 2: "Flow confirmó el pago. El pedido quedó pagado.", 3: "Flow informa que el pago fue rechazado.", 4: "Flow informa que la orden está anulada.", revision: "Los datos de Flow no coinciden con el pedido: revísalo antes de despachar." };
+  function consultarFlow(p) {
+    aviso("Consultando en Flow…");
+    api("/api/admin/pedidos/" + encodeURIComponent(p.numero) + "/consultar", {
+      method: "POST", headers: { "Content-Type": "application/json" }, body: "{}"
+    }).then(function (d) {
+      if (d.ok) aviso("Pedido " + p.numero + ": " + (RESPUESTA_FLOW[d.flow] || "Flow respondió un estado desconocido."), d.flow === 2 ? "ok" : d.flow === "revision" ? "error" : "");
+      else if (d.error === "flow") aviso("Flow no respondió. Inténtalo de nuevo en unos minutos.", "error");
+      else if (d.error === "cambio") aviso("El pedido cambió mientras lo mirabas. Revisa su estado.", "error");
+      else aviso(errorGeneral(d), "error");
+      return cargarPedidos();
+    }).catch(function () { aviso("Sin conexión. Inténtalo de nuevo.", "error"); return cargarPedidos(); });
+  }
+
   function dato(nombre, valor, href) {
     return [el("dt", { texto: nombre }), el("dd", {}, [href ? el("a", { href: href, texto: valor }) : valor])];
   }
@@ -519,6 +534,11 @@
       });
       return b;
     }));
+    if (p.consultable) {
+      var consulta = el("button", { type: "button", texto: "Consultar en Flow" });
+      consulta.addEventListener("click", function () { consulta.disabled = true; consultarFlow(p); });
+      acciones.insertBefore(consulta, acciones.firstChild);
+    }
     return el("div", { clase: "pedido-detalle" }, [lista, datos, acciones]);
   }
 

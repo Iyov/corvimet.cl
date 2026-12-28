@@ -1,7 +1,7 @@
 // Tienda en línea (etapa 5, RT-01 a RT-09; SSD §8 y §9.1).
 //   POST /api/carrito             precios vigentes de lo que hay en el carrito
 //   POST /api/compra              crea el pedido y el pago en Flow, y devuelve a dónde enviar al comprador
-//   POST /api/flow/confirmacion   aviso de Flow (urlConfirmation): el ÚNICO lugar que marca un pedido como pagado
+//   POST /api/flow/confirmacion   aviso de Flow (urlConfirmation), que se verifica con sincronizarPago()
 //   GET  /api/pedido?token=       estado guardado, para la página de resultado
 //   /pedido/resultado/            retorno del comprador (Flow lo envía por POST); no cambia ningún pedido
 
@@ -273,32 +273,45 @@ async function confirmacion(request: Request, env: Entorno): Promise<Response> {
 	const p = await pedidoPorToken(env.DB, token);
 	if (!p) return json({ ok: false, error: "no_encontrado" }, 404);
 
-	// El aviso solo trae un token: el resultado se pregunta a Flow con una consulta firmada (RT-02).
-	let pago;
 	try {
-		pago = await estadoPago(env, token);
+		await sincronizarPago(env, p, "flow");
 	} catch (e) {
 		if (!(e instanceof ErrorFlow)) throw e;
-		registrar("confirmacion_fallida", { pedido: p.commerce_order, codigo: e.codigo });
 		return json({ ok: false, error: "flow" }, 502);
 	}
+	return json({ ok: true });
+}
+
+/**
+ * Pregunta el resultado a Flow con una consulta firmada y actualiza el pedido (RT-02). Es el único código que
+ * marca un pedido como pagado; lo usan el aviso de Flow y el botón "Consultar en Flow" del mantenedor.
+ * Lanza ErrorFlow si Flow no responde. Devuelve el estado informado por Flow, o "revision" si los datos no coinciden.
+ */
+export async function sincronizarPago(env: Entorno, p: Pedido, actor: string): Promise<number | "revision"> {
+	let pago;
+	try {
+		pago = await estadoPago(env, p.flow_token ?? "");
+	} catch (e) {
+		if (e instanceof ErrorFlow) registrar("consulta_flow_fallida", { pedido: p.commerce_order, codigo: e.codigo });
+		throw e;
+	}
 	if (pago.pedido !== p.commerce_order || pago.monto !== p.total_clp || pago.moneda !== "CLP") {
-		await marcarRevision(env.DB, p, `Flow informó pedido ${pago.pedido}, monto ${pago.monto} ${pago.moneda} (estado ${pago.estado})`);
+		await marcarRevision(env.DB, p, `Flow informó pedido ${pago.pedido}, monto ${pago.monto} ${pago.moneda} (estado ${pago.estado})`, actor);
 		registrar("pago_en_revision", { pedido: p.commerce_order });
-		return json({ ok: true });
+		return "revision";
 	}
 	if (pago.estado === 2) {
 		// También desde rechazado o anulado: si Flow cobró, el pedido está pagado.
-		if (await cambiarEstado(env.DB, p.commerce_order, ["pendiente_pago", "rechazado", "anulado"], "pagado", "flow")) {
+		if (await cambiarEstado(env.DB, p.commerce_order, ["pendiente_pago", "rechazado", "anulado"], "pagado", actor)) {
 			registrar("pedido_pagado", { pedido: p.commerce_order });
 			await avisarPago(env, p);
 		}
 	} else if (pago.estado === 3) {
-		await cambiarEstado(env.DB, p.commerce_order, ["pendiente_pago"], "rechazado", "flow");
+		await cambiarEstado(env.DB, p.commerce_order, ["pendiente_pago"], "rechazado", actor);
 	} else if (pago.estado === 4) {
-		await cambiarEstado(env.DB, p.commerce_order, ["pendiente_pago", "rechazado"], "anulado", "flow");
+		await cambiarEstado(env.DB, p.commerce_order, ["pendiente_pago", "rechazado"], "anulado", actor);
 	}
-	return json({ ok: true });
+	return pago.estado;
 }
 
 async function tokenDelCuerpo(request: Request): Promise<string | null> {

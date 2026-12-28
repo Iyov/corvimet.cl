@@ -134,15 +134,15 @@ export async function cambiarEstado(
 }
 
 /** Deja el pedido en revisión sin cambiar su estado (SSD §9.1: monto distinto al del pedido). */
-export async function marcarRevision(db: D1Database, p: Pedido, motivo: string): Promise<void> {
+export async function marcarRevision(db: D1Database, p: Pedido, motivo: string, actor: string): Promise<void> {
 	if (p.review === motivo) return;
 	await db.batch([
 		db.prepare("UPDATE orders SET review = ? WHERE id = ?").bind(motivo, p.id),
 		db
 			.prepare(
-				"INSERT INTO audit_log (at, actor, entity, entity_id, field, old_value, new_value) VALUES (?, 'flow', 'order', ?, 'review', ?, ?)",
+				"INSERT INTO audit_log (at, actor, entity, entity_id, field, old_value, new_value) VALUES (?, ?, 'order', ?, 'review', ?, ?)",
 			)
-			.bind(new Date().toISOString(), p.commerce_order, p.review, motivo),
+			.bind(new Date().toISOString(), actor, p.commerce_order, p.review, motivo),
 	]);
 }
 
@@ -155,6 +155,11 @@ export const TRANSICIONES: Record<EstadoPedido, readonly EstadoPedido[]> = {
 	despachado: ["entregado", "pagado"],
 	entregado: ["despachado"],
 };
+
+/** Pedidos que se pueden consultar en Flow: sin pago registrado y con una orden creada allá. */
+export function esConsultable(p: Pedido): boolean {
+	return p.flow_token !== null && ["pendiente_pago", "rechazado", "anulado"].includes(p.status);
+}
 
 export async function listarPedidos(db: D1Database, estado: EstadoPedido | null, limite = 200): Promise<Pedido[]> {
 	const { results } = await db
@@ -181,5 +186,6 @@ export function vistaPedido(p: Pedido) {
 		creado: p.created_at,
 		pagado: p.paid_at,
 		siguientes: TRANSICIONES[p.status],
+		consultable: esConsultable(p),
 	};
 }

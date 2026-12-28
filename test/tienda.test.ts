@@ -319,4 +319,37 @@ describe("pedidos en el mantenedor", () => {
 		]);
 		expect((await admin("/api/admin/pedidos?estado=x")).r.status).toBe(400);
 	});
+
+	const consultar = (numero: string) => admin(`/api/admin/pedidos/${numero}/consultar`, { method: "POST", body: "{}" });
+
+	it("Consultar en Flow recupera un pago sin aviso, una sola vez y con auditoría", async () => {
+		await comprar();
+		const numero = (await guardado()).commerce_order;
+		flowDice(1);
+		expect((await consultar(numero)).d).toMatchObject({ flow: 1, pedido: { estado: "pendiente_pago", consultable: true } });
+		flowDice(2);
+		// El aviso atrasado y el botón a la vez: un solo cambio y un solo par de correos
+		const [a] = await Promise.all([consultar(numero), confirmar()]);
+		expect(a.r.status).toBe(200);
+		expect((await guardado()).status).toBe("pagado");
+		expect(correos()).toEqual(["pedido_aviso", "pedido_comprador"]);
+		expect((await consultar(numero)).r.status).toBe(409);
+		const { results } = await env.DB.prepare("SELECT actor FROM audit_log WHERE entity_id = ?").bind(numero).all<{ actor: string }>();
+		expect(results).toHaveLength(1);
+		expect(results[0].actor).toMatch(/^flow/);
+	});
+
+	it("Consultar en Flow no paga con otro monto ni si Flow no responde, y exige Access, Origin y POST", async () => {
+		await comprar();
+		const numero = (await guardado()).commerce_order;
+		expect((await consultar(numero)).r.status).toBe(502);
+		flowDice(2, { amount: 1 });
+		expect((await consultar(numero)).d).toMatchObject({ flow: "revision", pedido: { estado: "pendiente_pago" } });
+		const { results } = await env.DB.prepare("SELECT actor, field FROM audit_log WHERE entity_id = ?").bind(numero).all();
+		expect(results).toEqual([{ actor: "flow (consulta de patricio@example.com)", field: "review" }]);
+		const ruta = `/api/admin/pedidos/${numero}/consultar`;
+		expect((await post(ruta, {})).r.status).toBe(403);
+		expect((await llamar(ruta, { method: "POST", body: "{}", headers: { "Cf-Access-Jwt-Assertion": await jwt(), "Content-Type": "application/json", Origin: "https://evil.example" } })).r.status).toBe(403);
+		expect((await admin(ruta)).r.status).toBe(405);
+	});
 });

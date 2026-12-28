@@ -122,7 +122,7 @@ Resumen; el runbook completo de 10 pasos, con correo y SEO, está en [03 §4](03
 ## 6. Operación
 | Tarea | Frecuencia | Cómo |
 |---|---|---|
-| Revisar pedidos con pago sin confirmar | Diaria (automatizable) | Mantenedor → Pedidos → "pendiente_pago" de más de 1 hora |
+| Revisar pedidos con pago sin confirmar | Diaria (automatizable) | Mantenedor → Pedidos → "pendiente_pago" de más de 1 hora → "Consultar en Flow" |
 | Respaldo de D1 | Automático (Time Travel) + export semanal a R2 | Cron y `wrangler d1 export` |
 | Actualizar dependencias | Cuando avise Dependabot | PR, CI en verde y merge |
 | Renovar `security.txt` | Anual (`Expires`) | `config/security.txt` → `harden.py` |

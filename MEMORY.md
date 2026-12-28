@@ -11,7 +11,6 @@ Registro de decisiones, estado y aprendizajes. Las entradas nuevas van arriba.
 ## Pendientes por prioridad (2026-12-28)
 **Se puede avanzar ahora**
 1. Etapa 5: cargar las claves del **sandbox** de Flow (las ingresa el usuario) y hacer una compra pagada, una rechazada y una confirmación repetida contra Flow. El código ya está.
-2. Etapa 5: decidir cómo recuperar un pago si se pierde el aviso de Flow (no documenta reintentos): botón "Consultar en Flow" en el mantenedor o tarea programada; ambos relajan RT-02, que hoy solo admite `urlConfirmation`.
 
 **Espera al cliente o al encargado de los accesos**
 1. Accesos de NIC Chile y cPanelHost (pedidos el 2026-12-21): bloquean el DNS, Search Console, el correo real y la publicación.
@@ -64,7 +63,7 @@ Propuesta **aprobada** por Patricio y Giselle el 2026-11-28. Se avanza una tarea
   - [x] Crear productos y cambiar nombre, dirección, categoría y demás datos (2026-12-21, PR #31): fichas desde `public/_plantillas/` (generadas por `diseno.py`) llenadas por `src/plantillas.ts`; tarjetas y conteos rearmados; `sitemap.xml` desde D1; 301 de slugs antiguos con cadenas acortadas. Producto nuevo nace oculto. 84 pruebas
   - [ ] Siguiente: configuración de despacho (espera las reglas del cliente); pedidos llegan con la etapa 5
 - [ ] **En curso:** Etapa 5: tienda con Flow
-  - [x] Carrito, pago, resultado y pedidos (2026-12-28): migración 0004, `src/{flow,rut,pedidos,tienda,solicitud}.ts`, `/carrito/` (5 campos y pago en una página), `/pedido/resultado/` y pestaña Pedidos del mantenedor. 105 pruebas; compra completa en Canary contra un Flow simulado en local
+  - [x] Carrito, pago, resultado y pedidos (2026-12-28): migración 0004, `src/{flow,rut,pedidos,tienda,solicitud}.ts`, `/carrito/` (5 campos y pago en una página), `/pedido/resultado/` y pestaña Pedidos del mantenedor. 107 pruebas; compra completa en Canary contra un Flow simulado en local. Botón "Consultar en Flow" para recuperar pagos cuyo aviso se perdió
   - [ ] Claves sandbox y compra contra Flow; reglas de despacho (hoy "a coordinar", sin cobro); boleta o factura; correo real
 - [ ] Publicación: Google, DNS/NIC Chile, correo, seguimiento SEO 8 semanas
   - [x] Línea base SEO externa (2026-12-21, [docs/06-linea-base-seo.md](docs/06-linea-base-seo.md)): las 54 URL del sitemap de WordPress terminan en una página del sitio nuevo (se agregaron 301 de `/finalizar-compra/` y `/wp-sitemap-*`); corvimet.cl casi no aparece en buscadores; la marca se ve por Sodimac y Easy. **Falta:** verificar Search Console por DNS antes de cambiar los NS y exportar sus 16 meses
@@ -96,6 +95,7 @@ Propuesta **aprobada** por Patricio y Giselle el 2026-11-28. Se avanza una tarea
 ## Decisiones
 | Fecha | Decisión | Motivo |
 |---|---|---|
+| 2026-12-28 | Un pago también se puede confirmar con "Consultar en Flow" desde el mantenedor (aprobado por el usuario), con la misma función que usa `urlConfirmation`; amplía RT-02 | Flow no documenta reintentos: sin esto, un aviso perdido dejaba pendiente un pedido pagado |
 | 2026-12-28 | Sin claves de Flow, el carrito funciona y ofrece WhatsApp en vez del pago; con `FLOW_API_BASE` distinta de `www.flow.cl` el sitio avisa "Tienda de prueba" | Publicar la tienda en el sitio de prueba sin esperar las claves y sin que nadie crea que compró |
 | 2026-12-28 | El navegador manda `total_visto` solo para detectar cambios (409 con el carrito nuevo); el cobro sale siempre de D1 | RT-04 y RT-09 a la vez: nunca se cobra un total distinto del que vio el comprador |
 | 2026-12-28 | El mantenedor no puede marcar como pagado un pedido que Flow no confirmó | Evitar despachos de pedidos sin pagar |
