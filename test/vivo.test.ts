@@ -89,6 +89,20 @@ describe("datos vivos en las páginas", () => {
 	});
 });
 
+describe("direcciones antiguas de WordPress", () => {
+	it.each(["/producto/wea/", "/producto/wea"])("%s termina en la ficha de la betonera de 130 L", async (ruta) => {
+		const { r, html } = await pagina(ruta);
+		expect(r.status).toBe(200);
+		expect(new URL(r.url).pathname).toBe("/producto/betonera-130l-electrica/");
+		expect(html).toContain('data-precio="betonera-130l-electrica"');
+	});
+	it("/producto/wea/ responde 301", async () => {
+		const r = await SELF.fetch(`${BASE}/producto/wea/`, { redirect: "manual" });
+		expect(r.status).toBe(301);
+		expect(r.headers.get("Location")).toBe("/producto/betonera-130l-electrica/");
+	});
+});
+
 describe("JSON-LD", () => {
 	it("escapa < para que no pueda cerrar el <script>", () => {
 		const salida = ldFicha(

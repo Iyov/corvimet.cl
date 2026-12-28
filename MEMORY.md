@@ -23,11 +23,9 @@ Registro de decisiones, estado y aprendizajes. Las entradas nuevas van arriba.
 6. Correos de los administradores del mantenedor (se agregan a la política de Access).
 7. Garantía, fotos de obras, y enlaces de Facebook e Instagram.
 
-**Al publicar (en este orden)**
-1. Verificar Search Console por DNS y exportar sus 16 meses antes de cambiar los NS.
-2. DNS en Cloudflare con MX, SPF y DKIM replicados; correo real y widget real de Turnstile.
-3. Access para `/admin` y `/api/admin` en corvimet.cl; decidir el nombre del worker; compra real de bajo monto.
-4. Google (GA4, Ads, Business) y seguimiento SEO de 8 semanas.
+**Al publicar:** seguir [docs/07-cambio-de-dominio.md](docs/07-cambio-de-dominio.md). Cambio A (DNS, lunes 4 de enero) y cambio B (sitio, jueves 7), separados.
+- **Con fecha:** el certificado comodín del correo vence el 2027-02-20 y no se renovaría solo tras mover el DNS; resolverlo con cPanelHost antes del 21 de enero.
+- Después: Google (GA4, Ads, Business) y seguimiento SEO de 8 semanas.
 
 ## Plan de trabajo (desde 2026-11-28)
 Propuesta **aprobada** por Patricio y Giselle el 2026-11-28. Se avanza una tarea a la vez y se informa al cliente al cerrar cada una (informes en `entregables/`, DOCX + PDF de una página, simples).
@@ -36,7 +34,7 @@ Propuesta **aprobada** por Patricio y Giselle el 2026-11-28. Se avanza una tarea
 - [x] Informe de avance N.º 3: etapa 2 en curso, con el pedido al cliente (`entregables/Corvimet.cl-Informe-Avance-03-FB`) y la planilla `entregables/Corvimet.cl-Fichas-Tecnicas-FB.xlsx` (2026-12-07)
 - [x] Informe de avance N.º 4: propuesta de diseño de la etapa 3 en `/nuevo/`, con capturas en el celular y lo que falta del cliente (`entregables/Corvimet.cl-Informe-Avance-04-FB` y el borrador del correo `Corvimet.cl-Correo-Avance-04-FB.md`, 2026-12-12)
 - [x] Informe de avance N.º 5: mantenedor de la etapa 4 en línea, con lo que se necesita del cliente (correos de administradores, fichas y fotos, reglas de despacho), y la **Guía del mantenedor** de 4 páginas con capturas del celular (`entregables/Corvimet.cl-Informe-Avance-05-FB` y `entregables/Corvimet.cl-Guia-Mantenedor-FB`, 2026-12-22; enviado al cliente ese día con el correo `Corvimet.cl-Correo-Avance-05-FB.md`). A la espera de los correos de los administradores, las fichas y fotos y las reglas de despacho
-- [x] Informe de avance N.º 6: carrito, compra y pedidos de la etapa 5, con lo que falta para publicar en enero, y la Guía del mantenedor con el paso "Ver y despachar pedidos" (`entregables/Corvimet.cl-Informe-Avance-06-FB` y `entregables/Corvimet.cl-Guia-Mantenedor-FB`, 2026-12-28; falta enviarlo)
+- [x] Informe de avance N.º 6: carrito, compra y pedidos de la etapa 5, con lo que falta para publicar en enero, y la Guía del mantenedor con el paso "Ver y despachar pedidos" (`entregables/Corvimet.cl-Informe-Avance-06-FB` y `entregables/Corvimet.cl-Guia-Mantenedor-FB`, 2026-12-28; ambos PDF enviados ese día)
 - [x] Cuenta de Cloudflare a nombre de Corvimet creada el 2026-11-28 (D14; correo del negocio fuera del repo); `wrangler login` hecho
 - [x] Subdominio `corvimet.workers.dev`; worker renombrado a `prueba` → `https://prueba.corvimet.workers.dev` (pública, con noindex); Zero Trust Free (equipo `plain-brook-8d73`); Access del worker **desactivado** a pedido del usuario: principal y previews (`<rama>-prueba.corvimet.workers.dev`) públicas con noindex; Workers Builds conectado a `Iyov/corvimet.cl` (`main`, sin build, `npx wrangler deploy`, previews activadas; app de GitHub instalada solo en este repo)
 - [ ] **En la publicación:** proteger `/admin*` con su propia app de Access; evaluar renombrar el worker (hoy `prueba`) antes de asignarle corvimet.cl
@@ -98,6 +96,8 @@ Propuesta **aprobada** por Patricio y Giselle el 2026-11-28. Se avanza una tarea
 ## Decisiones
 | Fecha | Decisión | Motivo |
 |---|---|---|
+| 2026-12-28 | Publicación en dos cambios: primero el DNS con el sitio antiguo funcionando, y después el sitio con una ruta `corvimet.cl/*` (no Custom Domain al inicio) | El sitio se puede devolver en minutos sin depender del DNS, y Access, certificado y Email Service se prueban antes de publicar |
+| 2026-12-28 | Las 301 de `/producto/*` viven en D1 (migración 0005 con `/producto/wea/`) | El Worker atiende esas rutas y `_redirects` no se aplicaba: la dirección antigua daba 404 desde la etapa 4 |
 | 2026-12-28 | Un pago también se puede confirmar con "Consultar en Flow" desde el mantenedor (aprobado por el usuario), con la misma función que usa `urlConfirmation`; amplía RT-02 | Flow no documenta reintentos: sin esto, un aviso perdido dejaba pendiente un pedido pagado |
 | 2026-12-28 | Sin claves de Flow, el carrito funciona y ofrece WhatsApp en vez del pago; con `FLOW_API_BASE` distinta de `www.flow.cl` el sitio avisa "Tienda de prueba" | Publicar la tienda en el sitio de prueba sin esperar las claves y sin que nadie crea que compró |
 | 2026-12-28 | El navegador manda `total_visto` solo para detectar cambios (409 con el carrito nuevo); el cobro sale siempre de D1 | RT-04 y RT-09 a la vez: nunca se cobra un total distinto del que vio el comprador |
@@ -139,6 +139,8 @@ Propuesta **aprobada** por Patricio y Giselle el 2026-11-28. Se avanza una tarea
 | 2026-11-18 | Sin COEP ni Trusted Types | Rompen el iframe de Maps y jQuery/Elementor (ver SSD §4.2) |
 
 ## Aprendizajes
+- `_redirects` no se aplica a las rutas de `run_worker_first`: toda 301 de esas rutas necesita una fila en `redirects` o código en el Worker.
+- Sin Workers Paid, Email Service envía solo a direcciones de destino verificadas: los avisos a Corvimet saldrían, los correos a los compradores no.
 - Flow espera respuesta 200 de `urlConfirmation` en menos de 15 s y no documenta reintentos ni el método de `urlReturn` (se aceptan GET y POST).
 - En Access, el destino "Workers" protege el worker completo, sin rutas: para proteger solo `/admin` en workers.dev se usa un nombre de host público con "entrada personalizada" (`host/ruta`), que acepta comodines como `*-prueba.corvimet.workers.dev`.
 - Al unir un PR con `--delete-branch`, GitHub **cierra** (no redirige) los PR apilados sobre esa rama: antes de unir, cambiar su base a `main` con `gh pr edit --base main`.

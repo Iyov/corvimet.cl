@@ -67,7 +67,8 @@ CSP estricta (`script-src 'self'`, sin scripts en línea), HSTS con preload, COO
 | [docs/04-producto-y-mejoras.md](docs/04-producto-y-mejoras.md) | Visión, público, principios de diseño, mejoras por etapa con criterios de aceptación, ficha técnica, indicadores |
 | [docs/SSD.md](docs/SSD.md) | Requisitos, arquitectura, decisiones, entornos, modelo de datos, rutas, flujos (compra Flow, ofertas), seguridad, pruebas y riesgos |
 | [docs/05-despliegue-y-entornos.md](docs/05-despliegue-y-entornos.md) | Cloudflare, Workers Builds, D1, R2, secretos, Access, flujo diario, paso a producción y operación |
-| [docs/03-google-correo-migracion.md](docs/03-google-correo-migracion.md) | Search Console, GA4, Ads, CSP de Google, opciones de correo y runbook del cambio de dominio |
+| [docs/03-google-correo-migracion.md](docs/03-google-correo-migracion.md) | Search Console, GA4, Ads, CSP de Google y opciones de correo |
+| [docs/07-cambio-de-dominio.md](docs/07-cambio-de-dominio.md) | Paso a paso del cambio de corvimet.cl: responsables, comprobaciones y vuelta atrás |
 | [docs/01-documentacion-sitio.md](docs/01-documentacion-sitio.md) | Relevamiento del sitio WordPress original |
 | [docs/02-plan-copia.md](docs/02-plan-copia.md) | Plan y estado de la fase 0 (copia endurecida) |
 | [MEMORY.md](MEMORY.md) | Decisiones, estado y aprendizajes |

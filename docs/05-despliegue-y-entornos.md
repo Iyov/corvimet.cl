@@ -77,7 +77,7 @@ npx wrangler secret put TURNSTILE_SECRET     # producción
 npx wrangler preview base-config secret put TURNSTILE_SECRET        # para las previews nuevas
 npx wrangler preview secret put TURNSTILE_SECRET --name <rama>      # para una preview ya creada
 ```
-- **Turnstile (etapa 2):** mientras no exista el widget real, el sitio usa la *sitekey* de prueba pública `1x00000000000000000000AA` (`config/contenido.json` → `contacto.sitekey`) y el Worker el secreto de prueba `1x0000000000000000000000000000000AA`: siempre validan y muestran el aviso "Solo para pruebas". Al publicar: crear el widget con los hostnames `corvimet.cl` y `prueba.corvimet.workers.dev`, poner su *sitekey* en `contenido.json` y su secreto con los comandos de arriba.
+- **Turnstile (etapa 2):** mientras no exista el widget real, el sitio usa la *sitekey* de prueba pública `1x00000000000000000000AA` (`config/contenido.json` → `contacto.sitekey`) y el Worker el secreto de prueba `1x0000000000000000000000000000000AA`: siempre validan y muestran el aviso "Solo para pruebas". Al publicar: crear el widget con los hostnames `corvimet.cl` y `corvimet.workers.dev` (incluyen sus subdominios), poner su *sitekey* en `contenido.json` y su secreto con los comandos de arriba.
 - **Correo del formulario:** `EMAIL_MODE` (`vars` y `previews.vars` de `wrangler.jsonc`) es `"simulado"`: no envía nada y el sitio lo avisa. Para activarlo: `corvimet.cl` en Cloudflare DNS, dominio habilitado en Email Service, binding `"send_email": [{ "name": "EMAIL" }]`, `EMAIL_MODE: "real"` y plan Workers Paid (la confirmación al remitente va a direcciones no verificadas).
 - **Límite de envíos:** binding `CONTACT_LIMITER` (5 por minuto por IP); las previews usan otro `namespace_id`.
 - Las claves de **producción** de Flow las escribe el titular de la cuenta directamente en el prompt o en el panel. No se envían por correo ni por WhatsApp.
@@ -111,13 +111,11 @@ npx wrangler preview secret put TURNSTILE_SECRET --name <rama>      # para una p
 Migraciones de D1: aplicar en preview, probar, y aplicar en producción **antes** del merge que las necesita (comandos en §3.3).
 
 ## 5. Paso a producción con el dominio (una vez, al final)
-Resumen; el runbook completo de 10 pasos, con correo y SEO, está en [03 §4](03-google-correo-migracion.md).
-1. Exportar la zona DNS desde cPanelHost (incluye MX, SPF, DKIM y TXT).
-2. Agregar `corvimet.cl` a Cloudflare e importar y revisar la zona.
-3. Workers → prueba (renombrar si corresponde) → Settings → **Domains & Routes** → Custom Domain `corvimet.cl` (y `www`, con 301 a uno solo).
-4. En **NIC Chile**, cambiar los NS a los dos que indique Cloudflare (lo hace el titular).
-5. Día 0: verificar el sitio, la compra en producción de bajo monto, el correo y el sitemap en Search Console.
-6. Mantener cPanelHost de respaldo 30 días como mínimo; luego darlo de baja.
+El paso a paso completo está en [07-cambio-de-dominio.md](07-cambio-de-dominio.md). En resumen:
+1. **Cambio A:** mover el DNS a Cloudflare con el sitio antiguo y el correo funcionando igual.
+2. Con la zona activa, conectar Access, Email Sending, Turnstile y Flow reales, y probarlos en la dirección de prueba.
+3. **Cambio B:** activar la ruta `corvimet.cl/*` del Worker. Volver atrás es quitarla.
+4. Mantener cPanelHost: ahí vive el correo.
 
 ## 6. Operación
 | Tarea | Frecuencia | Cómo |

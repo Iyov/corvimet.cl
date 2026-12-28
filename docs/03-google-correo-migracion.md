@@ -64,17 +64,6 @@ Procedimiento:
 4. Bajar el TTL de MX a 300 s un día antes; cambiar MX, SPF (`include:` del proveedor nuevo), DKIM y DMARC (`p=none` al inicio, con reportes; endurecer después).
 5. Mantener cPanelHost activo como mínimo 30 días después del cambio.
 
-## 4. Cambio del dominio sin perder posicionamiento (runbook)
+## 4. Cambio del dominio sin perder posicionamiento
 
-| # | Paso | Detalle |
-|---|---|---|
-| 1 | Línea base | Exportar de Search Console 16 meses de clics, impresiones, consultas y páginas; listar las URL indexadas |
-| 2 | Redirecciones | `public/_redirects` con 301 para cada URL que se elimine (plantillas en inglés, `/producto/wea/` → slug nuevo, `/author/admin/` → `/`). Toda URL indexada debe responder 200 o 301 |
-| 3 | SEO técnico | `<link rel=canonical>` con el dominio final, `sitemap.xml` y `robots.txt` con la URL del sitemap, datos estructurados `Product` y `Organization` |
-| 4 | DNS nuevo | Agregar corvimet.cl a Cloudflare e importar la zona exportada de cPanel (MX, SPF, DKIM, TXT de Google). Revisar registro por registro |
-| 5 | Staging | Publicar en `*.workers.dev`, verificar con `tools/verify.py` y `check-browser.mjs`, y obtener la aprobación del cliente |
-| 6 | Cambio de NS | En NIC Chile, cambiar los NS a los de Cloudflare (lo hace el titular o un contacto técnico autorizado) |
-| 7 | Dominio en el Worker | Custom Domain `corvimet.cl` y `www` (redirección 301 de `www` al apex o al revés, uno solo) |
-| 8 | Día 0 | Enviar el sitemap en Search Console, inspeccionar las URL principales y probar el correo de entrada y salida |
-| 9 | Seguimiento | Comparar con la línea base cada semana durante 8 semanas; corregir los 404 que reporte Search Console |
-| 10 | Baja | Dar de baja el hosting de cPanelHost solo cuando el sitio y el correo estén confirmados (30 días como mínimo) |
+El paso a paso, con responsables, comprobaciones y vuelta atrás, está en [07-cambio-de-dominio.md](07-cambio-de-dominio.md).
